@@ -60,7 +60,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           window.history.replaceState({}, '', consumeAuthNext('/account'));
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
-        setTimeout(() => { recordActivity(uid); }, 0);
+        // Only log activity for a real sign-in here. INITIAL_SESSION fires
+        // on every page load alongside the getSession().then() call below,
+        // which already records activity for that case — calling it from
+        // both races past the 5-minute dedupe check and double-inserts.
+        if (event === 'SIGNED_IN') {
+          setTimeout(() => { recordActivity(uid); }, 0);
+        }
       }
     });
 

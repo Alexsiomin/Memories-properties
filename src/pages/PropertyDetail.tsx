@@ -764,8 +764,10 @@ const PropertyDetail = () => {
   const shareBedsPart = property.beds ? `${property.beds} Bed ` : '';
   const shareBathsPart = property.baths ? `${property.baths} Bath ` : '';
   const shareSaleLabel = property.listing_type === 'rent' ? 'For Rent' : 'For Sale';
-  // Always show the actual price in the share title, even for reserved/sold listings.
-  const sharePrice = publicPrice(property.price, property.price_value, null);
+  // Match the on-page price display: sold/reserved listings show "Sold"/"Reserved"
+  // instead of the raw stored price, which is replaced with a redacted placeholder
+  // (e.g. "€1") once a listing is marked sold and must never leak into the public title.
+  const sharePrice = publicPrice(property.price, property.price_value, property.status);
   const autoShareTitle = `${shareBedsPart}${shareBathsPart}${shareCategory} ${shareSaleLabel} in ${shareLocShort}${sharePrice ? ` - ${sharePrice}` : ''}`.replace(/\s+/g, ' ').trim();
   const autoShareDescription = `${shareBedsPart}${shareBathsPart}${shareCategory} in ${shareLocShort}. ${sharePrice}${property.size ? ` · ${property.size}` : ''}${property.reference_code ? `. Ref: ${property.reference_code}` : ''}.`.replace(/\s+/g, ' ').trim();
   const metaTitle = (property.share_title && property.share_title.trim()) || autoShareTitle;
@@ -872,8 +874,9 @@ const PropertyDetail = () => {
     offers: {
       '@type': 'Offer',
       url: `${origin}/properties/${property.id}`,
-      price: property.price_value,
-      priceCurrency: 'EUR',
+      // Sold/reserved listings store a redacted placeholder price (e.g. "€1"),
+      // so it's left out of the structured data rather than advertised as real.
+      ...(isSold ? {} : { price: property.price_value, priceCurrency: 'EUR' }),
       availability: isSold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
       seller: { '@type': 'Organization', name: 'Memories' },
     },
@@ -1436,11 +1439,17 @@ const PropertyDetail = () => {
                 if (property.floor != null) appendClause(`on floor ${property.floor}`);
                 parts[parts.length - 1] += '.';
 
-                const priceBit = property.price
-                  ? `${/reserved|sold/i.test(property.status) ? 'It was offered at' : 'It is offered at'} ${property.price}${property.reference_code ? ` (reference ${property.reference_code})` : ''}.`
-                  : property.reference_code
-                    ? `Reference ${property.reference_code}.`
-                    : null;
+                // Sold/reserved listings store a redacted placeholder price (e.g. "€1")
+                // once the real price is hidden, so it's never stated here — only
+                // active listings show the actual asking price.
+                const isReservedOrSoldStatus = /reserved|sold/i.test(property.status ?? '');
+                const priceBit = isReservedOrSoldStatus
+                  ? `${/reserved/i.test(property.status ?? '') ? 'It was reserved' : 'It was sold'}${property.reference_code ? ` (reference ${property.reference_code})` : ''}.`
+                  : property.price
+                    ? `It is offered at ${property.price}${property.reference_code ? ` (reference ${property.reference_code})` : ''}.`
+                    : property.reference_code
+                      ? `Reference ${property.reference_code}.`
+                      : null;
                 if (priceBit) parts.push(priceBit);
 
                 return <p className="text-foreground/90">{parts.join(' ')}</p>;
@@ -1545,60 +1554,65 @@ const PropertyDetail = () => {
                   {totalCoveredArea && <><span className="text-muted-foreground/40">·</span><span>{totalCoveredArea}</span></>}
                 </div>
 
-                {/* Zillow-style tour scheduler quick-pick */}
-                <div className="mt-5">
-                  <p className="font-montserrat font-extrabold text-foreground mb-2 text-lg whitespace-pre-line">TOUR PROPERTY{"\n"}</p>
-                  <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
-                    {[0, 1, 2].map((i) => {
-                      const d = new Date();
-                      d.setHours(0, 0, 0, 0);
-                      // skip Sundays (0)
-                      let added = 0;
-                      let offset = 0;
-                      while (added < 3) {
-                        const check = new Date(d);
-                        check.setDate(d.getDate() + offset);
-                        if (check.getDay() !== 0) {
-                          if (added === i) {
-                            d.setDate(d.getDate() + offset);
-                            break;
+                {/* Zillow-style tour scheduler quick-pick — only for listings
+                    still for sale; touring a sold/reserved property isn't offered. */}
+                {!isSold && (
+                  <div className="mt-5">
+                    <p className="font-montserrat font-extrabold text-foreground mb-2 text-lg whitespace-pre-line">TOUR PROPERTY{"\n"}</p>
+                    <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+                      {[0, 1, 2].map((i) => {
+                        const d = new Date();
+                        d.setHours(0, 0, 0, 0);
+                        // skip Sundays (0)
+                        let added = 0;
+                        let offset = 0;
+                        while (added < 3) {
+                          const check = new Date(d);
+                          check.setDate(d.getDate() + offset);
+                          if (check.getDay() !== 0) {
+                            if (added === i) {
+                              d.setDate(d.getDate() + offset);
+                              break;
+                            }
+                            added++;
                           }
-                          added++;
+                          offset++;
                         }
-                        offset++;
-                      }
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setOpenTour(true)}
-                          className="flex flex-col items-center justify-center border border-border hover:border-accent hover:text-accent transition-colors text-center py-2 sm:py-2.5"
-                        >
-                          <p className="text-[0.65rem] sm:text-xs uppercase tracking-wide text-muted-foreground truncate max-w-full px-0.5">
-                            {i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}
-                          </p>
-                          <p className="text-base sm:text-lg font-semibold text-foreground leading-none mt-1">{d.getDate()}</p>
-                          <p className="text-[0.65rem] sm:text-xs uppercase text-muted-foreground mt-0.5">
-                            {d.toLocaleDateString(undefined, { month: 'short' })}
-                          </p>
-                        </button>
-                      );
-                    })}
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => setOpenTour(true)}
+                            className="flex flex-col items-center justify-center border border-border hover:border-accent hover:text-accent transition-colors text-center py-2 sm:py-2.5"
+                          >
+                            <p className="text-[0.65rem] sm:text-xs uppercase tracking-wide text-muted-foreground truncate max-w-full px-0.5">
+                              {i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}
+                            </p>
+                            <p className="text-base sm:text-lg font-semibold text-foreground leading-none mt-1">{d.getDate()}</p>
+                            <p className="text-[0.65rem] sm:text-xs uppercase text-muted-foreground mt-0.5">
+                              {d.toLocaleDateString(undefined, { month: 'short' })}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Primary CTA */}
-                <button
-                  onClick={() => setOpenTour(true)}
-                  className="btn-cta-solid btn-cta btn-cta-block mt-3"
-                >
-                  <Calendar size={16} /> Request a tour
-                </button>
+                {!isSold && (
+                  <button
+                    onClick={() => setOpenTour(true)}
+                    className="btn-cta-solid btn-cta btn-cta-block mt-3"
+                  >
+                    <Calendar size={16} /> Request a tour
+                  </button>
+                )}
 
                 {/* Secondary CTA */}
                 <button
                   onClick={() => setOpenEnquiry(true)}
-                  className="btn-cta btn-cta-block mt-3"
+                  className={`btn-cta btn-cta-block mt-3 ${isSold ? 'btn-cta-solid' : ''}`}
                 >
                   Contact Agent
                 </button>
