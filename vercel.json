@@ -1,5 +1,25 @@
 {
   "rewrites": [
+    {
+      "source": "/properties/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(?:bot|Bot|BOT|crawler|Crawler|spider|Spider|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|PerplexityBot|Claude-SearchBot|Claude-User|OAI-SearchBot|ChatGPT-User|ia_archiver).*" }],
+      "destination": "https://onpafuykyvaajodxpbkm.supabase.co/functions/v1/prerender?path=/properties/:slug"
+    },
+    {
+      "source": "/developments/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(?:bot|Bot|BOT|crawler|Crawler|spider|Spider|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|PerplexityBot|Claude-SearchBot|Claude-User|OAI-SearchBot|ChatGPT-User|ia_archiver).*" }],
+      "destination": "https://onpafuykyvaajodxpbkm.supabase.co/functions/v1/prerender?path=/developments/:slug"
+    },
+    {
+      "source": "/ru/properties/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(?:bot|Bot|BOT|crawler|Crawler|spider|Spider|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|PerplexityBot|Claude-SearchBot|Claude-User|OAI-SearchBot|ChatGPT-User|ia_archiver).*" }],
+      "destination": "https://onpafuykyvaajodxpbkm.supabase.co/functions/v1/prerender?path=/ru/properties/:slug"
+    },
+    {
+      "source": "/ru/developments/:slug",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(?:bot|Bot|BOT|crawler|Crawler|spider|Spider|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|PerplexityBot|Claude-SearchBot|Claude-User|OAI-SearchBot|ChatGPT-User|ia_archiver).*" }],
+      "destination": "https://onpafuykyvaajodxpbkm.supabase.co/functions/v1/prerender?path=/ru/developments/:slug"
+    },
     { "source": "/((?!api/)(?!.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }
   ],
   "crons": [
