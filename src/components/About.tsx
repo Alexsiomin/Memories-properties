@@ -59,7 +59,7 @@ const About = () => {
         decoding="async"
         width={2400}
         height={1090}
-        className="absolute inset-0 h-[120%] w-full object-cover will-change-transform"
+        className="absolute inset-0 h-[120%] w-full object-cover will-change-transform transition-transform duration-700 ease-out"
       />
       <div
         ref={overlayRef}
