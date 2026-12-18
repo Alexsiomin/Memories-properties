@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { toast } from 'sonner';
@@ -60,6 +60,37 @@ const Advisory = () => {
     typeof window !== 'undefined' ? window.location.origin : 'https://memoriesproperties.com';
 
   const [form, setForm] = useState({ reason: '', name: '', email: '', details: '' });
+
+  const buyersAgentSectionRef = useRef<HTMLElement>(null);
+  const buyersAgentImgRef = useRef<HTMLImageElement>(null);
+  const buyersAgentOverlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = buyersAgentSectionRef.current;
+    const img = buyersAgentImgRef.current;
+    const overlay = buyersAgentOverlayRef.current;
+    if (!section || !img || !overlay) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const progress = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
+      const travel = rect.height * 0.2;
+      const offset = -travel * (1 - progress);
+      img.style.transform = `translateY(${offset}px)`;
+      overlay.style.opacity = String(0.35 + progress * 0.15);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,18 +156,32 @@ const Advisory = () => {
       </section>
 
       {/* 01 What is a buyer's advisor */}
-      <section className="container mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-        <div className="grid gap-10 md:grid-cols-2 md:items-center">
-          <div>
-            <h2 className="font-montserrat font-extrabold tracking-tight text-2xl sm:text-3xl text-foreground">
+      <section
+        ref={buyersAgentSectionRef}
+        className="relative left-1/2 right-1/2 -mx-[50vw] h-screen min-h-[600px] w-screen overflow-hidden"
+      >
+        <img
+          ref={buyersAgentImgRef}
+          src="/images/advisory-buyers-agent.jpg"
+          alt="Memories Properties"
+          loading="lazy"
+          decoding="async"
+          width={1220}
+          height={812}
+          className="absolute inset-0 h-[120%] w-full object-cover will-change-transform transition-transform duration-700 ease-out"
+        />
+        <div ref={buyersAgentOverlayRef} className="absolute inset-0 bg-black" style={{ opacity: 0.35 }} />
+        <div className="relative z-10 flex h-full items-center justify-center px-8 md:px-16">
+          <div className="reveal max-w-3xl mx-auto text-center">
+            <h2 className="font-montserrat uppercase tracking-[0.04em] md:tracking-[0.08em] font-bold text-2xl md:text-5xl leading-[1.05] text-white">
               What is a Buyers Agent?
             </h2>
-            <p className="mt-4 text-muted-foreground leading-relaxed">
+            <p className="mt-8 text-sm md:text-base leading-relaxed text-white/85 max-w-[52ch] mx-auto">
               A buyer&rsquo;s advisor provides a range of services — property search, appraisal,
               dealing with vendor agents, negotiating the price, arranging inspection reports, and
               general property advice. You decide the level of service you need.
             </p>
-            <p className="mt-4 text-muted-foreground leading-relaxed">
+            <p className="mt-4 text-sm md:text-base leading-relaxed text-white/85 max-w-[52ch] mx-auto">
               With one representative looking after your interests, you eliminate much of the stress
               of searching, finding, negotiating on, and securing a property — rather than dealing
               with several different selling agents.
