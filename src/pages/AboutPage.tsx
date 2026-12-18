@@ -273,7 +273,6 @@ const About = () => {
             </Link>
           </div>
         </div>
-        </div>
       </section>
 
       {/* WIDE IMAGE + LOCAL EXPERTISE */}
