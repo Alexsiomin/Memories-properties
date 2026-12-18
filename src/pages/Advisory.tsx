@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { toast } from 'sonner';
@@ -61,6 +61,46 @@ const Advisory = () => {
 
   const [form, setForm] = useState({ reason: '', name: '', email: '', details: '' });
 
+  // Marshall White–style full-screen parallax banner: the image sits inside
+  // an overflow-hidden, full-viewport section at a greater height than its
+  // clipping box, and is panned via an inline translateY that eases toward
+  // the scroll-computed offset — not background-attachment:fixed.
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroImgRef = useRef<HTMLImageElement>(null);
+  const heroOverlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = heroSectionRef.current;
+    const img = heroImgRef.current;
+    const overlay = heroOverlayRef.current;
+    if (!section || !img || !overlay) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const progress = Math.min(
+        1,
+        Math.max(0, (vh - rect.top) / (vh + rect.height))
+      );
+      const travel = rect.height * 0.2;
+      const offset = -travel * (1 - progress);
+      img.style.transform = `translateY(${offset}px)`;
+      overlay.style.opacity = String(0.45 + progress * 0.15);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const result = enquirySchema.safeParse(form);
@@ -104,8 +144,22 @@ const Advisory = () => {
       />
 
       {/* Hero */}
-      <section className="relative h-screen min-h-[480px] w-full overflow-hidden">
-        <div className="absolute inset-0 bg-[rgb(0,16,31)]" />
+      <section ref={heroSectionRef} className="relative h-screen min-h-[480px] w-full overflow-hidden">
+        <img
+          ref={heroImgRef}
+          src="/images/advisory-castle.jpg"
+          alt="Paphos Castle, Cyprus"
+          loading="lazy"
+          decoding="async"
+          width={595}
+          height={705}
+          className="absolute inset-0 h-[120%] w-full object-cover will-change-transform transition-transform duration-700 ease-out"
+        />
+        <div
+          ref={heroOverlayRef}
+          className="absolute inset-0 bg-[rgb(0,16,31)]"
+          style={{ opacity: 0.45 }}
+        />
         <div className="relative container mx-auto flex h-full flex-col justify-end px-4 sm:px-6 pb-48 sm:pb-56">
           <p className="font-mono uppercase tracking-[0.08em] font-semibold text-4xl sm:text-5xl text-white/80">Advocacy</p>
           <h1 className="mt-3 max-w-3xl font-montserrat font-extrabold tracking-tighter leading-[0.95] text-2xl sm:text-3xl text-white">
