@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Users, TrendingUp, Percent, Flame, BellRing, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -67,29 +68,49 @@ export default function AdminAnalytics() {
     (async () => {
       const since = new Date(Date.now() - range * 24 * 60 * 60 * 1000).toISOString();
 
-      const [viewsRes, propsRes, enquiriesCountRes, enquiriesMetaRes] = await Promise.all([
-        supabase
-          .from('page_views')
-          .select('path, property_slug, title, referrer, session_id, created_at')
-          .gte('created_at', since)
-          .limit(20000),
-        supabase.from('properties').select('id, slug, title, status').limit(5000),
+      // Paginated: a single request silently caps out at Supabase's
+      // server-configured max row count (1000), which was quietly
+      // truncating these .limit(5000)/.limit(20000) calls back down to
+      // 1000 rows and skewing every stat on this page.
+      const [viewsData, propsData, enquiriesCountRes, enquiriesMetaData] = await Promise.all([
+        fetchAllRows<PageViewRow>((from, to) =>
+          supabase
+            .from('page_views')
+            .select('path, property_slug, title, referrer, session_id, created_at')
+            .gte('created_at', since)
+            .order('created_at', { ascending: true })
+            .range(from, to)
+        ).catch(() => []),
+        fetchAllRows<PropertyRow>((from, to) =>
+          supabase
+            .from('properties')
+            .select('id, slug, title, status')
+            .order('id', { ascending: true })
+            .range(from, to)
+        ).catch(() => []),
         supabase.from('enquiries').select('id', { count: 'exact', head: true }).gte('created_at', since),
-        supabase.from('enquiries').select('metadata').gte('created_at', since).limit(2000),
+        fetchAllRows<EnquiryMetaRow>((from, to) =>
+          supabase
+            .from('enquiries')
+            .select('metadata')
+            .gte('created_at', since)
+            .order('created_at', { ascending: true })
+            .range(from, to)
+        ).catch(() => []),
       ]);
 
       if (cancelled) return;
 
       const ids = new Set<string>();
-      ((enquiriesMetaRes.data as EnquiryMetaRow[]) ?? []).forEach((row) => {
+      (enquiriesMetaData ?? []).forEach((row) => {
         row.metadata?.journey?.recentlyViewed?.forEach((v) => {
           if (v.id) ids.add(v.id);
           if (v.slug) ids.add(v.slug);
         });
       });
 
-      setViews((viewsRes.data as PageViewRow[]) ?? []);
-      setProperties((propsRes.data as PropertyRow[]) ?? []);
+      setViews(viewsData ?? []);
+      setProperties(propsData ?? []);
       setEnquiryCount(enquiriesCountRes.count ?? 0);
       setViewedIdsWithEnquiry(ids);
       setLoading(false);

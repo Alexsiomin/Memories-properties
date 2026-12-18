@@ -20,6 +20,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { ADMIN_NAV } from '@/components/AdminLayout';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import {
   projectName,
   isSold,
@@ -111,32 +112,53 @@ export default function AdminDashboard() {
     let cancelled = false;
     (async () => {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const [propsRes, viewsRes, historyRes, totalRes, clientsRes, enquiriesRes, toursRes, developersRes, qualityRes, recentEnquiriesRes, recentToursRes, lastViewRes] =
+      // Several of these used to be single requests with a generous
+      // .limit(), on the false assumption that was enough headroom — but
+      // Supabase caps every request at a server-configured max row count
+      // (1000) regardless of .limit(), so as the catalog grew past that
+      // the properties/page_views queries below were silently truncated.
+      // fetchAllRows pages through .range() so these stay accurate.
+      const [propsRows, viewsRows, historyRes, allPropsRows, clientsRes, enquiriesRes, toursRes, developersRes, qualityRows, recentEnquiriesRes, recentToursRes, lastViewRes] =
         await Promise.all([
-          supabase
-            .from('properties')
-            .select('id, title, status, price_value, listing_type')
-            .not('developer_id', 'is', null)
-            .limit(5000),
-          supabase
-            .from('page_views')
-            .select('property_slug, title')
-            .gte('created_at', since)
-            .limit(10000),
+          fetchAllRows<PropRow>((from, to) =>
+            supabase
+              .from('properties')
+              .select('id, title, status, price_value, listing_type')
+              .not('developer_id', 'is', null)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ).catch(() => []),
+          fetchAllRows<ViewRow>((from, to) =>
+            supabase
+              .from('page_views')
+              .select('property_slug, title')
+              .gte('created_at', since)
+              .order('created_at', { ascending: true })
+              .range(from, to)
+          ).catch(() => []),
           supabase
             .from('property_status_history')
             .select('id, property_title, old_status, new_status, created_at')
             .order('created_at', { ascending: false })
             .limit(10),
-          supabase
-            .from('properties')
-            .select('id, listing_type', { count: 'exact', head: false })
-            .limit(10000),
+          fetchAllRows<{ id: string; listing_type: string | null }>((from, to) =>
+            supabase
+              .from('properties')
+              .select('id, listing_type')
+              .order('id', { ascending: true })
+              .range(from, to)
+          ).catch(() => []),
           supabase.from('clients').select('id', { count: 'exact', head: true }),
           supabase.from('enquiries').select('id', { count: 'exact', head: true }),
           supabase.from('tour_requests').select('id', { count: 'exact', head: true }),
           supabase.from('developers').select('id, name, last_synced_at, xml_url'),
-          supabase.from('properties').select('cover_image, images, price_value, description').limit(5000),
+          fetchAllRows<{ cover_image: string | null; images: string[] | null; price_value: number | null; description: string | null }>((from, to) =>
+            supabase
+              .from('properties')
+              .select('cover_image, images, price_value, description')
+              .order('id', { ascending: true })
+              .range(from, to)
+          ).catch(() => []),
           supabase.from('enquiries').select('id, first_name, phone, property_type, region, created_at').order('created_at', { ascending: false }).limit(5),
           supabase.from('tour_requests').select('id, full_name, property_id, preferred_date, created_at').order('created_at', { ascending: false }).limit(5),
           supabase.from('page_views').select('created_at').order('created_at', { ascending: false }).limit(1),
@@ -152,7 +174,6 @@ export default function AdminDashboard() {
       setStaleDevelopers(stale);
 
       // Site-wide data quality flags.
-      const qualityRows = (qualityRes.data as { cover_image: string | null; images: string[] | null; price_value: number | null; description: string | null }[]) ?? [];
       setDataQuality({
         missingImage: qualityRows.filter((p) => !p.cover_image && !(p.images && p.images.length > 0)).length,
         missingPrice: qualityRows.filter((p) => !p.price_value || p.price_value <= 0).length,
@@ -184,17 +205,17 @@ export default function AdminDashboard() {
       const lastView = (lastViewRes.data as { created_at: string }[] | null)?.[0];
       setTrackingStale(!lastView || (Date.now() - new Date(lastView.created_at).getTime()) / 3_600_000 > 24);
 
-      const rows = (propsRes.data as PropRow[]) ?? [];
+      const rows = propsRows ?? [];
       const projects = new Set(rows.map((r) => projectName(r.title)).filter(Boolean));
       const soldUnits = rows.filter((r) => isSold(r));
       const soldValue = soldUnits.reduce((sum, r) => sum + (r.price_value ?? 0), 0);
       const avgSold = soldUnits.length ? Math.round(soldValue / soldUnits.length) : 0;
 
-      const allRows = (totalRes.data as PropRow[]) ?? [];
+      const allRows = allPropsRows ?? [];
       const forSale = allRows.filter((r) => r.listing_type === 'sale').length;
       const forRent = allRows.filter((r) => r.listing_type === 'rent').length;
 
-      const views = (viewsRes.data as ViewRow[]) ?? [];
+      const views = viewsRows ?? [];
       const counter = new Map<string, { title: string; count: number }>();
       for (const v of views) {
         if (!v.property_slug) continue;
@@ -215,7 +236,7 @@ export default function AdminDashboard() {
         sold: soldUnits.length,
         soldValue,
         views30d: views.length,
-        totalListings: totalRes.count ?? allRows.length,
+        totalListings: allRows.length,
         forSale,
         forRent,
         avgSold,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
@@ -115,8 +116,18 @@ export default function AdminProperties() {
   const deleteSelected = () => bulkDelete(Array.from(selected), 'selected');
 
   const load = async () => {
-    const { data } = await supabase.from('properties').select('*').order('sort_order');
-    setProperties((data as Property[]) || []);
+    // Paginated: a single request silently caps out at Supabase's
+    // server-configured max row count (1000), which would hide every
+    // property past that cutoff from this admin page entirely.
+    const data = await fetchAllRows<Property>((from, to) =>
+      supabase
+        .from('properties')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, to)
+    ).catch(() => []);
+    setProperties(data);
   };
 
   /**

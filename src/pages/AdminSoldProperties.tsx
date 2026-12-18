@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
@@ -28,14 +29,26 @@ export default function AdminSoldProperties() {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('properties')
-      .select('id,title,location,category,status,price,price_value,cover_image,updated_at')
-      .ilike('status', '%sold%')
-      .order('updated_at', { ascending: false });
-    setLoading(false);
-    if (error) { toast.error(error.message); return; }
-    setItems((data ?? []) as SoldProperty[]);
+    // Paginated: a single request silently caps out at Supabase's
+    // server-configured max row count (1000 rows), which would hide sold
+    // listings past that cutoff from this admin page once the sold count
+    // grows past it.
+    try {
+      const data = await fetchAllRows<SoldProperty>((from, to) =>
+        supabase
+          .from('properties')
+          .select('id,title,location,category,status,price,price_value,cover_image,updated_at')
+          .ilike('status', '%sold%')
+          .order('updated_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, to)
+      );
+      setLoading(false);
+      setItems(data);
+    } catch (error: any) {
+      setLoading(false);
+      toast.error(error.message);
+    }
   };
 
   useEffect(() => { load(); }, []);

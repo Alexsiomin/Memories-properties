@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { useAuth } from '@/hooks/use-auth';
 import { useIsAdmin } from '@/hooks/use-is-admin';
 import { Button } from '@/components/ui/button';
@@ -194,10 +195,18 @@ export default function AdminDevelopers() {
    * table itself, which is reliable.
    */
   const loadStats = async () => {
-    const { data } = await supabase
-      .from('properties')
-      .select('developer_id, status, cover_image, images, price_value, description')
-      .not('developer_id', 'is', null);
+    // Paginated: a single request silently caps out at Supabase's
+    // server-configured max row count (1000), which was undercounting
+    // developers with more linked properties than that (e.g. the legacy
+    // "Unassigned" bucket, at 813+ rows).
+    const data = await fetchAllRows<any>((from, to) =>
+      supabase
+        .from('properties')
+        .select('developer_id, status, cover_image, images, price_value, description')
+        .not('developer_id', 'is', null)
+        .order('id', { ascending: true })
+        .range(from, to)
+    ).catch(() => []);
     const stats: Record<string, DevStats> = {};
     (data || []).forEach((p: any) => {
       const id = p.developer_id;

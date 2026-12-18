@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Pencil, Building2 } from 'lucide-react';
 import { projectName } from '@/lib/developments';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 type Row = {
   id: string;
@@ -39,16 +40,23 @@ export default function AdminProjectEdit() {
 
   useEffect(() => {
     (async () => {
-      const [{ data: props }, { data: devs }] = await Promise.all([
-        supabase
-          .from('properties')
-          .select('id, title, developer_id, region, created_at, status')
-          .not('developer_id', 'is', null)
-          .order('created_at', { ascending: false })
-          .limit(2000),
+      // Paginated: a single request silently caps out at Supabase's
+      // server-configured max row count (1000). Ordering newest-first meant
+      // today's bulk feed syncs would push older legacy projects past that
+      // cutoff and out of this editor entirely.
+      const [props, { data: devs }] = await Promise.all([
+        fetchAllRows<Row>((from, to) =>
+          supabase
+            .from('properties')
+            .select('id, title, developer_id, region, created_at, status')
+            .not('developer_id', 'is', null)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true })
+            .range(from, to)
+        ).catch(() => []),
         supabase.from('developers').select('id, name'),
       ]);
-      setRows((props as Row[]) ?? []);
+      setRows(props);
       setDevelopers(Object.fromEntries((devs ?? []).map((d) => [d.id, d.name])));
       setLoading(false);
     })();
