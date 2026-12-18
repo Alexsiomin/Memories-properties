@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import investmentsBg from '@/assets/investments-bg.jpg';
 
 const About = () => {
   // Marshall White–style full-screen parallax banner: the image sits inside
@@ -52,12 +53,12 @@ const About = () => {
     >
       <img
         ref={imgRef}
-        src="/images/about-excellence.jpg"
+        src={investmentsBg}
         alt="Memories Properties"
         loading="lazy"
         decoding="async"
-        width={1464}
-        height={599}
+        width={2400}
+        height={1090}
         className="absolute inset-0 h-[120%] w-full object-cover will-change-transform"
       />
       <div
