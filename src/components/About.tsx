@@ -49,7 +49,7 @@ const About = () => {
     <section
       id="investments"
       ref={sectionRef}
-      className="mt-20 relative h-screen min-h-[600px] w-full overflow-hidden"
+      className="mt-20 relative left-1/2 right-1/2 -mx-[50vw] h-screen min-h-[600px] w-screen overflow-hidden"
     >
       <img
         ref={imgRef}
