@@ -142,14 +142,6 @@ const Advisory = () => {
               with several different selling agents.
             </p>
           </div>
-          <img
-            src="/images/advisory-paphos-castle.jpg"
-            alt="Two property advisors reviewing documents"
-            width={1200}
-            height={1400}
-            loading="lazy"
-            className="w-full object-cover aspect-[4/5]"
-          />
         </div>
       </section>
 
