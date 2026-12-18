@@ -1,19 +1,71 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import investmentsBg from '@/assets/investments-bg.jpg';
 
 const About = () => {
+  // Marshall White–style full-screen parallax banner: the image sits inside
+  // an overflow-hidden, full-viewport section at a greater height than its
+  // clipping box, and is panned via an inline translateY that is
+  // recalculated from scroll position — not background-attachment:fixed.
+  const sectionRef = useRef<HTMLElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const img = imgRef.current;
+    const overlay = overlayRef.current;
+    if (!section || !img || !overlay) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // How far the section has travelled through the viewport, 0 (just
+      // entering from below) to 1 (fully scrolled past, top at -height).
+      const progress = Math.min(
+        1,
+        Math.max(0, (vh - rect.top) / (vh + rect.height))
+      );
+      const travel = rect.height * 0.2; // image is rendered 20% taller than its box
+      const offset = -travel * (1 - progress);
+      img.style.transform = `translateY(${offset}px)`;
+      overlay.style.opacity = String(0.35 + progress * 0.15);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
     <section
       id="investments"
-      className="mt-20 relative overflow-hidden"
-      style={{
-        backgroundImage: `url(${investmentsBg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
+      ref={sectionRef}
+      className="mt-20 relative h-screen min-h-[600px] w-full overflow-hidden"
     >
-      <div className="absolute inset-0 bg-black/40" />
-      <div className="relative z-10 px-8 py-28 md:px-16 md:py-40">
+      <img
+        ref={imgRef}
+        src="/images/about-excellence.jpg"
+        alt="Memories Properties"
+        loading="lazy"
+        decoding="async"
+        width={1464}
+        height={599}
+        className="absolute inset-0 h-[120%] w-full object-cover will-change-transform"
+      />
+      <div
+        ref={overlayRef}
+        className="absolute inset-0 bg-black"
+        style={{ opacity: 0.35 }}
+      />
+      <div className="relative z-10 flex h-full items-center justify-center px-8 md:px-16">
         <div className="reveal max-w-3xl mx-auto text-center">
           <h2 className="font-montserrat uppercase tracking-[0.04em] md:tracking-[0.08em] font-bold text-2xl md:text-5xl leading-[1.05] text-white">
             One agent. Long View
