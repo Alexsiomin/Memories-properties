@@ -10,6 +10,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useAuth } from '@/hooks/use-auth';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 
 import { toast } from 'sonner';
 import { BookmarkPlus, ArrowUpRight, Lock, Clock, Navigation, MapPin, MessageCircle } from 'lucide-react';
@@ -451,12 +452,21 @@ const Properties = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('properties')
-        .select('*')
-        .order('sort_order', { ascending: true });
+      let data: any[] | null = null;
+      try {
+        data = await fetchAllRows<any>((from, to) =>
+          supabase
+            .from('properties')
+            .select('*')
+            .order('sort_order', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, to)
+        );
+      } catch {
+        data = null;
+      }
       if (cancelled) return;
-      if (error || !data) { setLoading(false); return; }
+      if (!data) { setLoading(false); return; }
       // Every property/unit is shown individually as its own card.
       const mapped: Property[] = (data as any[]).map((row: any) => ({
         id: row.id,

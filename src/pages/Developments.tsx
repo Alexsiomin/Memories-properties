@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, MapPin, Search, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import SEO from '@/components/SEO';
 import Thumbnail from '@/components/Thumbnail';
 import {
@@ -53,19 +54,25 @@ const Developments = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from('properties')
-        .select('id, slug, title, location, category, price, price_value, beds, baths, status, listing_type, cover_image, images, created_at, project_name')
-        .not('developer_id', 'is', null)
-        // Exclude properties imported via the automated XML feed sync
-        // (always carry an external_ref) from the public Projects page —
-        // we're not permitted to publicly advertise the developer's own
-        // project name/branding for those. Manually curated projects set up
-        // through the admin panel (no external_ref) are unaffected.
-        .is('external_ref', null)
-        .limit(2000);
+      // Supabase caps a single request at its server-configured max row count
+      // regardless of .limit(), so this pages through in batches to make sure
+      // every qualifying property is counted as the catalog grows.
+      const data = await fetchAllRows<UnitRow>((from, to) =>
+        supabase
+          .from('properties')
+          .select('id, slug, title, location, category, price, price_value, beds, baths, status, listing_type, cover_image, images, created_at, project_name')
+          .not('developer_id', 'is', null)
+          // Exclude properties imported via the automated XML feed sync
+          // (always carry an external_ref) from the public Projects page —
+          // we're not permitted to publicly advertise the developer's own
+          // project name/branding for those. Manually curated projects set up
+          // through the admin panel (no external_ref) are unaffected.
+          .is('external_ref', null)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ).catch(() => []);
       if (!cancelled) {
-        setRows((data as UnitRow[]) ?? []);
+        setRows(data);
         setLoading(false);
       }
     })();

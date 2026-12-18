@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import SEO from '@/components/SEO';
 import PageHeader from '@/components/PageHeader';
 import Thumbnail from '@/components/Thumbnail';
@@ -33,13 +34,20 @@ const SoldProperties = () => {
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data } = await supabase
-        .from('properties')
-        .select('id, title, location, city, region, district, category, price, price_value, cover_image, slug')
-        .ilike('status', '%sold%')
-        .order('price_value', { ascending: false, nullsFirst: false });
+      // Paginated: Supabase caps a single request at its server-configured
+      // max row count, so a plain fetch silently truncates once sold
+      // properties cross that line (958 of 2050 rows at time of writing).
+      const data = await fetchAllRows<SoldRow>((from, to) =>
+        supabase
+          .from('properties')
+          .select('id, title, location, city, region, district, category, price, price_value, cover_image, slug')
+          .ilike('status', '%sold%')
+          .order('price_value', { ascending: false, nullsFirst: false })
+          .order('id', { ascending: true })
+          .range(from, to)
+      ).catch(() => []);
       if (!active) return;
-      setItems((data ?? []) as SoldRow[]);
+      setItems(data);
     })();
     return () => {
       active = false;
