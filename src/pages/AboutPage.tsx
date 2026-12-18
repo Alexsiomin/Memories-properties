@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
+import { MonogramM } from '@/components/Masthead';
 import portrait from '@/assets/concierge-agent.jpg';
 import eraCyprus from '@/assets/about-era-cyprus.jpg';
 import era3 from '@/assets/about-era-3.jpg';
@@ -42,6 +43,48 @@ const PILLARS = [
 const About = () => {
   const themeRef = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
+
+  // Marshall White–style full-screen parallax banner: the image sits inside
+  // an overflow-hidden, full-viewport section at a greater height than its
+  // clipping box, and is panned via an inline translateY that is
+  // recalculated from scroll position — not background-attachment:fixed.
+  const bannerSectionRef = useRef<HTMLElement>(null);
+  const bannerImgRef = useRef<HTMLImageElement>(null);
+  const bannerOverlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = bannerSectionRef.current;
+    const img = bannerImgRef.current;
+    const overlay = bannerOverlayRef.current;
+    if (!section || !img || !overlay) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = section.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // How far the section has travelled through the viewport, 0 (just
+      // entering from below) to 1 (fully scrolled past, top at -height).
+      const progress = Math.min(
+        1,
+        Math.max(0, (vh - rect.top) / (vh + rect.height))
+      );
+      const travel = rect.height * 0.2; // image is rendered 20% taller than its box
+      const offset = -travel * (1 - progress);
+      img.style.transform = `translateY(${offset}px)`;
+      overlay.style.opacity = String(0.15 + progress * 0.25);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   // Marshall White–style scroll theme switch: the section flips between the
   // site's two real palette colors (white and menu navy) with a smooth CSS
@@ -245,33 +288,40 @@ const About = () => {
           );
         })}
       </div>
-      {/* IMAGE BANNER */}
-      <section className="container mx-auto px-6 mt-28 reveal">
-        <div className="relative h-[55vh] min-h-[420px] w-full overflow-hidden rounded-md">
-          <img
-            src="/images/about-excellence.jpg"
-            alt="Memories Properties"
-            loading="lazy"
-            decoding="async"
-            width={1464}
-            height={599}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-foreground/35" />
-          <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-white">
-            <h2 className="max-w-[22ch] font-montserrat font-extrabold uppercase tracking-tight leading-[1.1] text-2xl md:text-4xl">
-              One Place. A Lifetime of Memories
-            </h2>
-            <p className="mt-5 max-w-[48ch] text-sm md:text-base font-semibold leading-relaxed">
-              Our deep local knowledge and genuine care for every client shape
-              outcomes that go beyond the transaction. From first enquiry to
-              final handshake, we bring the same quiet dedication to every
-              story we help write.
-            </p>
-            <Link to="/properties" className="story-link mt-6 text-sm label text-white">
-              Learn More →
-            </Link>
-          </div>
+      {/* IMAGE BANNER (full-screen parallax) */}
+      <section
+        ref={bannerSectionRef}
+        className="relative mt-28 h-screen min-h-[600px] w-full overflow-hidden"
+      >
+        <img
+          ref={bannerImgRef}
+          src="/images/about-excellence.jpg"
+          alt="Memories Properties"
+          loading="lazy"
+          decoding="async"
+          width={1464}
+          height={599}
+          className="absolute inset-0 h-[120%] w-full object-cover will-change-transform"
+        />
+        <div
+          ref={bannerOverlayRef}
+          className="absolute inset-0 bg-foreground"
+          style={{ opacity: 0.15 }}
+        />
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-white">
+          <MonogramM className="h-10 w-auto md:h-12" />
+          <h2 className="mt-6 max-w-[22ch] font-montserrat font-extrabold uppercase tracking-tight leading-[1.1] text-2xl md:text-4xl">
+            One Place. A Lifetime of Memories
+          </h2>
+          <p className="mt-5 max-w-[48ch] text-sm md:text-base font-semibold leading-relaxed">
+            Our deep local knowledge and genuine care for every client shape
+            outcomes that go beyond the transaction. From first enquiry to
+            final handshake, we bring the same quiet dedication to every
+            story we help write.
+          </p>
+          <Link to="/properties" className="story-link mt-6 text-sm label text-white">
+            Learn More →
+          </Link>
         </div>
       </section>
 

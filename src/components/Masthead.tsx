@@ -10,7 +10,7 @@ import { signInWithGoogle } from '@/lib/auth-redirect';
 // Compact logo mark. Drawn inline as SVG (rather than a hosted image asset)
 // so it inherits text color via currentColor and never depends on an
 // external asset URL.
-const MonogramM = ({ className = '' }: { className?: string }) => (
+export const MonogramM = ({ className = '' }: { className?: string }) => (
   <svg viewBox="0 0 726.010389 470.801074" className={className} fill="currentColor" aria-hidden="true">
     <g transform="translate(-263.994806,887.794883) scale(0.1,-0.1)">
       <path d="M4919 8873 c-4 -36 -5 -113 -7 -495 l-2 -437 -437 4 c-241 2 -448 2
