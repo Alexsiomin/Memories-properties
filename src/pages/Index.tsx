@@ -33,33 +33,13 @@ const Index = () => {
         preloadImageSrcSet="/hero-estate-640.avif 640w, /hero-estate-1280.avif 1280w, /hero-estate.avif 1920w"
         preloadImageSizes="100vw"
         preloadImageType="image/avif"
-        jsonLd={[
-          {
-            '@context': 'https://schema.org',
-            '@type': 'RealEstateAgent',
-            '@id': 'https://memoriesproperties.com/#realestateagent',
-            name: 'Memories Properties',
-            url: 'https://memoriesproperties.com',
-            logo: 'https://memoriesproperties.com/favicon.png',
-            image: 'https://memoriesproperties.com/favicon.png',
-            description: 'Private real estate practice sourcing off-market investment projects and land.',
-            areaServed: 'Worldwide',
-            priceRange: '€€€€',
-          },
-          {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            '@id': 'https://memoriesproperties.com/#website',
-            url: 'https://memoriesproperties.com',
-            name: 'Memories Properties',
-            publisher: { '@id': 'https://memoriesproperties.com/#organization' },
-            potentialAction: {
-              '@type': 'SearchAction',
-              target: 'https://memoriesproperties.com/properties?q={search_term_string}',
-              'query-input': 'required name=search_term_string',
-            },
-          },
-        ]}
+        // Organization/RealEstateAgent/WebSite schema for this page is already
+        // declared once, correctly and in full (offer catalog, structured
+        // areaServed, SearchAction), as sitewide static JSON-LD in index.html.
+        // A second, thinner RealEstateAgent/WebSite block used to be injected
+        // here with the SAME @id as the static one but conflicting fields
+        // (e.g. areaServed "Worldwide" vs. the real Paphos/Limassol places) —
+        // removed rather than left duplicated/contradictory for crawlers.
       />
       <h1 className="sr-only">
         Private Real Estate Practice &amp; Investment Projects

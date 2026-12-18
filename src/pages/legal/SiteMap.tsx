@@ -23,6 +23,7 @@ const groups: { title: string; description?: string; links: { to: string; label:
       { to: '/sold-projects', label: 'Sold Projects', hint: 'Completed developments' },
       { to: '/sold-properties', label: 'Sold Properties', hint: 'Recently sold listings' },
       { to: '/sell', label: 'Sell With Us', hint: 'Request a valuation' },
+      { to: '/project-expertise', label: 'Project Expertise', hint: 'How we work with developers' },
     ],
   },
   {
@@ -33,6 +34,7 @@ const groups: { title: string; description?: string; links: { to: string; label:
       { to: '/insights/limassol', label: 'Insights — Limassol', hint: 'Limassol market review' },
       { to: '/blog', label: 'Blog', hint: 'Guides, news & advice' },
       { to: '/guides/off-market-investing', label: 'Off-Market Investing', hint: 'Private-sale guide' },
+      { to: '/project-buyer-faqs', label: 'Project Buyer FAQs', hint: 'Off-plan buyer questions' },
       { to: '/common-questions', label: 'Common Questions', hint: 'Frequently asked questions' },
       { to: '/transfer-fees-calculator', label: 'Transfer Fees Calculator' },
       { to: '/selling-expenses-calculator', label: 'Selling Expenses Calculator' },
@@ -67,6 +69,7 @@ const SiteMap = () => (
   <Legal
     title="Site Map"
     intro="A complete index of every public page on Memories Properties. If you can’t find what you’re looking for, contact us — we’re happy to help."
+    updated="December 18, 2026"
   >
     <div className="grid grid-cols-1 md:grid-cols-3 gap-10 not-prose">
       {groups.map((g) => (

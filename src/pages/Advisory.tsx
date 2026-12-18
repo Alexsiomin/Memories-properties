@@ -120,7 +120,7 @@ const Advisory = () => {
       <SEO
         title={PAGE_TITLE}
         description={PAGE_DESCRIPTION}
-        image="/images/advisory-paphos-castle.jpg"
+        image="/images/advisory-buyers-agent.jpg"
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'Service',
