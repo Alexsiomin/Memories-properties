@@ -82,6 +82,9 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
   const observerRef = useRef<MutationObserver | null>(null);
   const pendingRef = useRef<Set<Text>>(new Set());
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Set once the translate function has failed this page load, so we stop
+  // hammering a broken endpoint (each failed call costs ~4.5s).
+  const translateDownRef = useRef(false);
 
   const saveCache = useCallback(() => {
     try {
@@ -135,6 +138,10 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
 
   const flush = useCallback(async () => {
     if (lang === 'en') return;
+    // If the translate function has already failed once this page load,
+    // stop calling it for the rest of the session — it costs ~4.5s per
+    // failed attempt and retrying is pure waste until it's fixed server-side.
+    if (translateDownRef.current) return;
     const nodes = Array.from(pendingRef.current);
     pendingRef.current.clear();
     if (nodes.length === 0) return;
@@ -170,9 +177,13 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
           });
           data = res.data; error = res.error;
         } catch {
-          continue;
+          translateDownRef.current = true;
+          break;
         }
-        if (error || !data?.translations) continue;
+        if (error || !data?.translations) {
+          translateDownRef.current = true;
+          break;
+        }
         const translations: string[] = data.translations;
         chunk.forEach((text, idx) => {
           const tr = translations[idx];

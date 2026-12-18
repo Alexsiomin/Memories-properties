@@ -22,6 +22,13 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
+        // Merge any chunk under 20KB into a neighboring one. Without this,
+        // Rollup's automatic code-splitting produces dozens of tiny
+        // per-component/icon files (a few hundred bytes each) that each
+        // cost a full network round-trip — negligible on fast connections,
+        // but very costly on slow/high-latency ones since it's pure
+        // request overhead, not transfer size.
+        experimentalMinChunkSize: 20000,
         manualChunks: {
           // Core framework — changes rarely, cached long-term by the browser.
           "react-vendor": ["react", "react-dom", "react/jsx-runtime", "react-router-dom"],

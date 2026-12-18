@@ -5,6 +5,7 @@ import { useIsAdmin } from '@/hooks/use-is-admin';
 import { useAuth } from '@/hooks/use-auth';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Pencil, Building2 } from 'lucide-react';
 import { projectName } from '@/lib/developments';
 
@@ -34,6 +35,7 @@ export default function AdminProjectEdit() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [soldFilter, setSoldFilter] = useState<'all' | 'sold' | 'available'>('all');
+  const [developerFilter, setDeveloperFilter] = useState<string>('all');
 
   useEffect(() => {
     (async () => {
@@ -51,6 +53,13 @@ export default function AdminProjectEdit() {
       setLoading(false);
     })();
   }, []);
+
+  const developerOptions = useMemo(() => {
+    const ids = new Set(rows.map((r) => r.developer_id).filter((id): id is string => Boolean(id)));
+    return Array.from(ids)
+      .map((id) => ({ id, name: developers[id] || 'Unknown developer' }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [rows, developers]);
 
   const groups = useMemo(() => {
     const isSold = (s: string | null) => /sold|under offer/i.test(s || '');
@@ -76,12 +85,13 @@ export default function AdminProjectEdit() {
     let list = Array.from(map.values());
     if (soldFilter === 'sold') list = list.filter((g) => g.soldCount === g.count);
     else if (soldFilter === 'available') list = list.filter((g) => g.soldCount < g.count);
+    if (developerFilter !== 'all') list = list.filter((g) => g.developer_id === developerFilter);
     if (q.trim()) {
       const s = q.toLowerCase();
       list = list.filter((g) => g.title.toLowerCase().includes(s));
     }
     return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [rows, q, soldFilter]);
+  }, [rows, q, soldFilter, developerFilter]);
 
   if (authLoading || adminLoading) return <div className="container mx-auto px-6 py-24">Loading…</div>;
   if (!user) return <Navigate to="/admin" replace />;
@@ -104,6 +114,19 @@ export default function AdminProjectEdit() {
           onChange={(e) => setQ(e.target.value)}
           className="max-w-sm"
         />
+        <Select value={developerFilter} onValueChange={setDeveloperFilter}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="Developer" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All developers</SelectItem>
+            {developerOptions.map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button
           type="button"
           variant="outline"
