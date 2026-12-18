@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { publicTitle, publicPrice } from '@/lib/propertyDisplay';
+import { trackLead } from '@/lib/track-lead';
 
 // Compact logo mark, mirrored from Masthead's monogram — drawn inline so it
 // inherits color via currentColor without depending on an external asset.
@@ -129,6 +130,7 @@ const EnquiryDialog = ({ property, open, onOpenChange }: Props) => {
       });
       return;
     }
+    trackLead('property_enquiry', { property_title: property?.title ? publicTitle(property.title) : null });
     onOpenChange(false);
     toast({
       title: 'Enquiry received',

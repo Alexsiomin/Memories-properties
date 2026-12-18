@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { publicTitle, publicPrice } from '@/lib/propertyDisplay';
+import { trackLead } from '@/lib/track-lead';
 
 export type TourProperty = {
   id: string;
@@ -167,6 +168,7 @@ const TourDialog = ({ open, onOpenChange, property }: TourDialogProps) => {
       toast.error('Could not submit your tour request. Please try again.');
       return;
     }
+    trackLead('tour_request', { property_title: publicTitle(property.title) });
     toast.success('Tour requested — an advisor will confirm shortly.');
     setFullName('');
     setEmail('');

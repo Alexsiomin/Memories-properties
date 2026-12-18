@@ -245,6 +245,37 @@ const About = () => {
           );
         })}
       </div>
+      {/* IMAGE BANNER */}
+      <section className="container mx-auto px-6 mt-28 reveal">
+        <div className="relative h-[55vh] min-h-[420px] w-full overflow-hidden rounded-md">
+          <img
+            src="/images/about-excellence.jpg"
+            alt="Memories Properties"
+            loading="lazy"
+            decoding="async"
+            width={1464}
+            height={599}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-foreground/35" />
+          <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center text-white">
+            <h2 className="max-w-[22ch] font-montserrat font-extrabold uppercase tracking-tight leading-[1.1] text-2xl md:text-4xl">
+              One Place. A Lifetime of Memories
+            </h2>
+            <p className="mt-5 max-w-[48ch] text-sm md:text-base font-semibold leading-relaxed">
+              Our deep local knowledge and genuine care for every client shape
+              outcomes that go beyond the transaction. From first enquiry to
+              final handshake, we bring the same quiet dedication to every
+              story we help write.
+            </p>
+            <Link to="/properties" className="story-link mt-6 text-sm label text-white">
+              Learn More →
+            </Link>
+          </div>
+        </div>
+        </div>
+      </section>
+
       {/* WIDE IMAGE + LOCAL EXPERTISE */}
       <section className="mt-28">
         <div className="container mx-auto px-6 mt-16 grid grid-cols-1 md:grid-cols-12 gap-10">

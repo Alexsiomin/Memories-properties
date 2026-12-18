@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import PageHeader from '@/components/PageHeader';
 import SEO from '@/components/SEO';
 import { supabase } from '@/integrations/supabase/client';
+import { trackLead } from '@/lib/track-lead';
 
 const ENQUIRY_TYPES = [
   'General enquiry',
@@ -117,6 +118,7 @@ const Contact = () => {
       toast.error('Something went wrong. Please try again.');
       return;
     }
+    trackLead('contact_form', { enquiry_type: d.enquiryType || null });
     toast.success('Request received. Memories will be in touch within two business days.');
     setForm({
       enquiryType: '',
