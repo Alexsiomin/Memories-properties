@@ -125,6 +125,9 @@ const DevelopmentDetail = () => {
         .from('properties')
         .select('id, slug, title, location, category, price, price_value, beds, baths, status, listing_type, cover_image, images, internal_area, size, covered_verandas, tags, lot_size, parking_spaces, latitude, longitude, floor_plans, project_name')
         .not('developer_id', 'is', null)
+        // Same exclusion as the Developments list page: feed-synced units
+        // (external_ref set) never get a public, named development page.
+        .is('external_ref', null)
         .limit(2000);
       if (!cancelled) {
         setRows((data as UnitRow[]) ?? []);

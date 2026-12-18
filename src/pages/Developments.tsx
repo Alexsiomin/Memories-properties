@@ -57,6 +57,12 @@ const Developments = () => {
         .from('properties')
         .select('id, slug, title, location, category, price, price_value, beds, baths, status, listing_type, cover_image, images, created_at, project_name')
         .not('developer_id', 'is', null)
+        // Exclude properties imported via the automated XML feed sync
+        // (always carry an external_ref) from the public Projects page —
+        // we're not permitted to publicly advertise the developer's own
+        // project name/branding for those. Manually curated projects set up
+        // through the admin panel (no external_ref) are unaffected.
+        .is('external_ref', null)
         .limit(2000);
       if (!cancelled) {
         setRows((data as UnitRow[]) ?? []);
