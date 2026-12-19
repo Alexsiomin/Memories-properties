@@ -80,12 +80,15 @@ export function displayReference(referenceCode?: string | null, id?: string | nu
  * Some developer XML feeds carry a brand/project name that, per our agency
  * agreement, we're not permitted to advertise publicly — and unlike our own
  * manually-entered "ProjectName - Unit" convention, these feeds bake the
- * brand into the raw title/location in all sorts of ways (no separator at
- * all, an en-dash instead of a hyphen, the brand as the whole title, etc.),
- * so stripping a prefix off the text isn't reliable enough. For a property
- * whose developer is flagged `hide_project_name` in the `developers` table,
- * this replaces the title/location outright with a generic, brand-free
- * description built from structural fields, before anything downstream
+ * brand into the raw title/location/description in all sorts of ways (no
+ * separator at all, an en-dash instead of a hyphen, the brand as the whole
+ * title, the brand named outright in the feed's own marketing description,
+ * etc.), so stripping a prefix off the text isn't reliable enough. For a
+ * property whose developer is flagged `hide_project_name` in the `developers`
+ * table, this replaces the title/location outright with a generic, brand-free
+ * description built from structural fields, and drops the free-text
+ * description entirely (the page's own auto-generated summary sentence,
+ * built from structural fields, still shows), before anything downstream
  * (publicTitle/publicLocation included) ever sees the raw text.
  *
  * Call this right after fetching rows from `properties`, passing the set of
@@ -100,6 +103,7 @@ export function maskBrandedProperty<
     reference_code?: string | null;
     id?: string | null;
     developer_id?: string | null;
+    description?: string | null;
   },
 >(row: T, hiddenDeveloperIds: Set<string>): T {
   if (!row.developer_id || !hiddenDeveloperIds.has(row.developer_id)) return row;
@@ -110,6 +114,7 @@ export function maskBrandedProperty<
     ...row,
     title: `${bedsPart}${cat} (Ref ${ref})`,
     location: (row.location ?? '').split('·')[0].trim() || row.location || '',
+    ...('description' in row ? { description: null } : {}),
   } as T;
 }
 
