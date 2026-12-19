@@ -929,7 +929,7 @@ const PropertyDetail = () => {
         jsonLd={[realEstateListingJsonLd, realEstateJsonLd, breadcrumbJsonLd]}
       />
       {/* Breadcrumb — desktop only; mobile shows it below the full-bleed hero photo instead */}
-      <div className="hidden md:block container mx-auto px-4 md:px-8 pt-3 pb-2">
+      <div className="hidden md:block container mx-auto px-4 md:px-6 2xl:px-8 pt-3 pb-2">
         <nav className="flex items-center gap-2 text-muted-foreground text-base">
           <Link to="/" className="hover:text-accent transition-colors">Home</Link>
           <ChevronRight size={14} />
@@ -944,7 +944,7 @@ const PropertyDetail = () => {
       </div>
 
       {/* Gallery + sticky right card */}
-      <section className="container mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-8 items-start">
+      <section className="container mx-auto px-4 md:px-6 2xl:px-8 grid grid-cols-1 lg:grid-cols-[1fr_240px] 2xl:grid-cols-[1fr_280px] gap-6 2xl:gap-8 items-start">
         {/* LEFT — Gallery */}
         <div className="lg:col-span-1 min-w-0">
           <div
