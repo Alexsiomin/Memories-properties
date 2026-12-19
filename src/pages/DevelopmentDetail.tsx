@@ -808,7 +808,12 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* RIGHT — Sticky CTA card */}
-          <aside className="lg:col-start-2 lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch lg:sticky lg:top-24">
+          <aside className="order-4 lg:col-start-2 lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch">
+            {/* Sticky wrapper separate from the stretched <aside> above it —
+                position:sticky needs room to move within a taller container,
+                so the element that sticks must stay its own natural (short)
+                height rather than being stretched to match the gallery. */}
+            <div className="lg:sticky lg:top-24">
             <div className="border border-border bg-card shadow-sm overflow-hidden">
               <div className="p-6 border-slate-300">
               {allSold ? (
@@ -908,6 +913,7 @@ const DevelopmentDetail = () => {
                 </>
               )}
               </div>
+            </div>
             </div>
         </aside>
         </section>
