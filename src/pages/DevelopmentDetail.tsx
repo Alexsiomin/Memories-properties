@@ -985,7 +985,7 @@ const DevelopmentDetail = () => {
                       src={d.cover || residential}
                       alt={d.location ? `New development in ${d.location}` : 'New development'}
                       wrapperClassName="aspect-[4/3] sm:aspect-[652/460]"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                      className="w-full h-full object-cover object-center"
                     />
                     {/* Status badge — same top-left treatment as property listing
                         cards, but a development reports progress rather than a
@@ -1015,17 +1015,6 @@ const DevelopmentDetail = () => {
                       <p className="text-foreground/60 mt-0.5 text-base">
                         {d.location}
                       </p>
-                    )}
-                    {s && s.total > 0 && (
-                      <div className="mt-3">
-                        <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                          <span>{s.sold} of {s.total} sold</span>
-                          <span>{s.pct}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                          <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
-                        </div>
-                      </div>
                     )}
                   </div>
                 </Link>
