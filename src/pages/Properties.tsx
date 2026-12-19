@@ -1513,7 +1513,11 @@ const Properties = () => {
                   {/* Status badge (top-left) */}
                   {!isLocked && (
                     <span className="absolute top-0 left-0 inline-flex items-center px-3 py-1.5 rounded-none bg-foreground text-background text-[11px] font-semibold uppercase tracking-wide">
-                      {/sold|closed|under offer/i.test(p.status) ? 'Sold' : p.listing_type === 'rent' ? 'For Rent' : 'For Sale'}
+                      {/sold|closed|under offer/i.test(p.status)
+                        ? 'Sold'
+                        : /reserved/i.test(p.status)
+                          ? 'Reserved'
+                          : p.listing_type === 'rent' ? 'For Rent' : 'For Sale'}
                     </span>
                   )}
 

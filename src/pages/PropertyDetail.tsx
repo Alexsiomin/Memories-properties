@@ -1716,7 +1716,11 @@ const PropertyDetail = () => {
 
                     {/* Status badge (top-left) */}
                     <span className="absolute top-0 left-0 inline-flex items-center px-3 py-1.5 rounded-none bg-foreground text-background text-[11px] font-semibold uppercase tracking-wide">
-                      {/sold|closed|under offer/i.test(r.status ?? '') ? 'Sold' : r.listing_type === 'rent' ? 'For Rent' : 'For Sale'}
+                      {/sold|closed|under offer/i.test(r.status ?? '')
+                        ? 'Sold'
+                        : /reserved/i.test(r.status ?? '')
+                          ? 'Reserved'
+                          : r.listing_type === 'rent' ? 'For Rent' : 'For Sale'}
                     </span>
 
                     {/* Energy class badge (bottom-left) */}
