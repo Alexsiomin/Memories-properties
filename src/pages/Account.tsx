@@ -118,6 +118,7 @@ const Account = () => {
   const [profile, setProfile] = useState<ProfileData>(empty);
   const [logins, setLogins] = useState<LoginEntry[]>([]);
   const [showSignOut, setShowSignOut] = useState(false);
+  const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
   const [tab, setTab] = useState<'profile' | 'watchlist' | 'searches' | 'alerts'>(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
     return t === 'watchlist' || t === 'searches' || t === 'alerts' ? t : 'profile';
@@ -541,6 +542,14 @@ const Account = () => {
 
             <SecuritySection user={user} />
 
+            <button
+              type="button"
+              onClick={() => setShowPrivacyNotice(true)}
+              className="text-xs font-medium uppercase tracking-wide text-muted-foreground hover:text-accent transition-colors underline underline-offset-4"
+            >
+              Do Not Sell or Share My Personal Information
+            </button>
+
             <section className="rounded-none border border-border bg-card shadow-sm">
               <header className="px-6 sm:px-8 pt-6 pb-4 border-b border-border text-xs flex items-center gap-2">
                 <Clock size={16} className="text-muted-foreground" />
@@ -773,6 +782,41 @@ const Account = () => {
                 className="flex-1 h-12 rounded-none bg-[#00101f] text-background hover:opacity-90 transition-opacity text-sm font-semibold"
               >
                 Sign out
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showPrivacyNotice && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/40 backdrop-blur-sm" onClick={() => setShowPrivacyNotice(false)}>
+          <div
+            className="w-full max-w-sm rounded-none bg-background border border-border flex flex-col p-8 shadow-2xl animate-in fade-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-col items-center justify-center text-center">
+              <MonogramIcon className="h-10 w-auto text-[#00101f]" />
+              <p className="mt-3 font-montserrat font-extrabold uppercase tracking-[0.12em] text-lg text-[#00101f]">
+                Memories
+              </p>
+              <h2 className="mt-6 font-montserrat uppercase tracking-[0.04em] font-extrabold text-xl text-foreground max-w-xs">
+                Do Not Sell or Share My Personal Information
+              </h2>
+              <p className="mt-3 text-muted-foreground text-sm max-w-xs">
+                We do not sell or share your personal information with third parties. To exercise your privacy
+                rights or ask us a question about your data, contact us at{' '}
+                <a href="mailto:memoriespropertiescyprus@gmail.com" className="underline underline-offset-2 text-foreground">
+                  memoriespropertiescyprus@gmail.com
+                </a>.
+              </p>
+            </div>
+            <div className="pt-6">
+              <button
+                onClick={() => setShowPrivacyNotice(false)}
+                className="w-full h-12 rounded-none bg-[#00101f] text-background hover:opacity-90 transition-opacity text-sm font-semibold"
+              >
+                Close
               </button>
             </div>
           </div>
