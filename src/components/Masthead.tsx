@@ -180,9 +180,12 @@ const Masthead = () => {
 
 
         {(() => {
-          const navCentered = scrolled || pathname === '/our-expertise' || isProjectExpertisePage;
+          // Property pages keep BUY/SELL/PROJECTS tucked next to the logo (never
+          // centered across the full header width) so there's room on the right
+          // for the status/price/Enquire Now block without overlapping.
+          const navCentered = !isPropertyDetail && (scrolled || pathname === '/our-expertise' || isProjectExpertisePage);
           return (
-        <nav className={`${open ? 'hidden' : 'hidden lg:flex'} items-center gap-6 xl:gap-8 2xl:gap-10 min-w-0 ${navCentered ? 'absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none' : 'ml-auto'}`}>
+        <nav className={`${open ? 'hidden' : 'hidden lg:flex'} items-center gap-6 xl:gap-8 2xl:gap-10 min-w-0 ${navCentered ? 'absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none' : (isPropertyDetail ? '' : 'ml-auto')}`}>
           {NAV.filter((item) => item.label !== 'HOME' && !(isPropertyDetail && (item.label === 'ADVOCACY' || item.label === 'MARKET INSIGHTS'))).map((item) => {
             const [itemPath, itemQs] = item.to.split('?');
             const itemIntent = new URLSearchParams(itemQs ?? '').get('intent');
