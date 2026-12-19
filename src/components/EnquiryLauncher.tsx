@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import EnquiryDialog from '@/components/EnquiryDialog';
+import BuySellEnquiryDialog from '@/components/BuySellEnquiryDialog';
 
 // Floating "+" launcher, fixed bottom-right (desktop only), that opens the
-// general enquiry form. Replaces the previous OLIVIA AI concierge launcher
+// Buy/Sell enquiry form. Replaces the previous OLIVIA AI concierge launcher
 // in this same corner.
 export default function EnquiryLauncher() {
   const [open, setOpen] = useState(false);
@@ -18,7 +18,7 @@ export default function EnquiryLauncher() {
       >
         <Plus size={24} />
       </button>
-      <EnquiryDialog property={null} open={open} onOpenChange={setOpen} />
+      <BuySellEnquiryDialog open={open} onOpenChange={setOpen} />
     </>
   );
 }
