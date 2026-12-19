@@ -37,6 +37,7 @@ import { optimizeImage } from '@/lib/img';
 import SEO from '@/components/SEO';
 
 import { publicLocation, publicTitle, publicPrice, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
+import { usePropertyHeader } from '@/lib/property-header';
 import { toast } from 'sonner';
 import residential from '@/assets/proj-residential.jpg';
 import vineyard from '@/assets/proj-vineyard.jpg';
@@ -636,6 +637,25 @@ const PropertyDetail = () => {
   }, [property]);
 
   useEffect(() => { setGalleryIndex(0); }, [property?.id]);
+
+  const { setPropertyHeader } = usePropertyHeader();
+  useEffect(() => {
+    if (!property) {
+      setPropertyHeader(null);
+      return;
+    }
+    const statusLabel = /sold|closed|under offer/i.test(property.status ?? '')
+      ? 'Sold'
+      : /reserved/i.test(property.status ?? '')
+        ? 'Reserved'
+        : property.listing_type === 'rent' ? 'For Rent' : 'For Sale';
+    setPropertyHeader({
+      status: statusLabel,
+      price: publicPrice(property.price, property.price_value, property.status),
+      onEnquire: () => setOpenEnquiry(true),
+    });
+    return () => setPropertyHeader(null);
+  }, [property, setPropertyHeader]);
 
   const img = gallery[galleryIndex] ?? gallery[0];
   const total = gallery.length;

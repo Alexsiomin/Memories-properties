@@ -6,6 +6,7 @@ import { useIsAdmin } from '@/hooks/use-is-admin';
 import LanguageToggle from '@/components/LanguageToggle';
 import { toast } from 'sonner';
 import { signInWithGoogle } from '@/lib/auth-redirect';
+import { usePropertyHeader } from '@/lib/property-header';
 
 // Compact logo mark. Drawn inline as SVG (rather than a hosted image asset)
 // so it inherits text color via currentColor and never depends on an
@@ -92,7 +93,8 @@ const Masthead = () => {
   const { pathname, search } = useLocation();
   const { user } = useAuth();
   const { isAdmin } = useIsAdmin();
-  
+  const { info: propertyHeaderInfo } = usePropertyHeader();
+
 
   // Transparent overlay only on routes with a full-bleed hero
   const isHeroRoute = pathname === '/' || pathname === '/about' || pathname === '/advisory' || pathname === '/sell' || pathname === '/our-expertise' || pathname === '/project-buyer-faqs' || pathname === '/project-expertise' || pathname.startsWith('/locations/') || pathname.startsWith('/properties/region/');
@@ -239,6 +241,24 @@ const Masthead = () => {
         </nav>
           );
         })()}
+
+        {isPropertyDetail && propertyHeaderInfo && (
+          <div className={`hidden md:flex items-center gap-4 ml-auto shrink-0 ${inkClass}`}>
+            <span className="text-sm uppercase tracking-[0.18em] font-montserrat font-extrabold whitespace-nowrap">
+              {propertyHeaderInfo.status}
+            </span>
+            <span className="text-sm font-montserrat font-semibold whitespace-nowrap">
+              {propertyHeaderInfo.price}
+            </span>
+            <button
+              type="button"
+              onClick={propertyHeaderInfo.onEnquire}
+              className="inline-flex items-center justify-center text-sm uppercase tracking-[0.18em] font-montserrat font-extrabold whitespace-nowrap px-4 py-1.5 border border-current hover:bg-[hsl(212_100%_10%)] hover:text-white hover:border-[hsl(212_100%_10%)] transition-colors"
+            >
+              Enquire Now
+            </button>
+          </div>
+        )}
 
           <div className="flex items-center gap-6">
             <div className={`items-center gap-6 ${open ? 'hidden' : 'flex'}`}>

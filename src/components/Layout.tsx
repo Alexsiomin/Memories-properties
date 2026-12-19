@@ -10,6 +10,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { useScrollReveal } from '@/hooks/use-scroll-reveal';
 import { usePageView } from '@/hooks/use-page-view';
 import { trackReferralOnce } from '@/lib/visitor-journey';
+import { PropertyHeaderProvider } from '@/lib/property-header';
 
 const Layout = () => {
   const ref = useScrollReveal<HTMLDivElement>();
@@ -34,27 +35,29 @@ const Layout = () => {
   const isPropertyDetail = /^\/properties\/[^/]+$/.test(pathname);
 
   return (
-    <div ref={ref} className="min-h-screen flex flex-col bg-background text-foreground">
-      <Masthead />
-      {/* Spacer for fixed header on non-hero routes */}
-      {!isHeroRoute && !isDevPage && !isPropertyDetail && <div aria-hidden className="h-16 md:h-20" />}
-      {/* Dev listing pages have no hero at any size */}
-      {isDevListing && <div aria-hidden className="h-16 md:h-20" />}
-      {/* Dev detail pages bleed the hero behind the header on mobile only */}
-      {isDevDetail && <div aria-hidden className="hidden md:block h-20" />}
-      {/* Property detail pages bleed the hero behind the header on mobile only */}
-      {isPropertyDetail && <div aria-hidden className="hidden md:block h-20" />}
-      <main key={pathname} className="animate-page-in flex-grow">
-        <Suspense fallback={null}>
-          <Outlet />
-        </Suspense>
-      </main>
-      {!pathname.startsWith('/admin') && pathname !== '/account' && <SiteFooter />}
-      {!/^\/properties\/[^/]+$/.test(pathname) && <MobileBottomNav />}
-      <AuthModal />
-      {/* {!pathname.startsWith('/admin') && <GoogleOneTapPrompt />} */}
-      {!pathname.startsWith('/admin') && <EnquiryLauncher />}
-    </div>
+    <PropertyHeaderProvider>
+      <div ref={ref} className="min-h-screen flex flex-col bg-background text-foreground">
+        <Masthead />
+        {/* Spacer for fixed header on non-hero routes */}
+        {!isHeroRoute && !isDevPage && !isPropertyDetail && <div aria-hidden className="h-16 md:h-20" />}
+        {/* Dev listing pages have no hero at any size */}
+        {isDevListing && <div aria-hidden className="h-16 md:h-20" />}
+        {/* Dev detail pages bleed the hero behind the header on mobile only */}
+        {isDevDetail && <div aria-hidden className="hidden md:block h-20" />}
+        {/* Property detail pages bleed the hero behind the header on mobile only */}
+        {isPropertyDetail && <div aria-hidden className="hidden md:block h-20" />}
+        <main key={pathname} className="animate-page-in flex-grow">
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
+        </main>
+        {!pathname.startsWith('/admin') && pathname !== '/account' && <SiteFooter />}
+        {!/^\/properties\/[^/]+$/.test(pathname) && <MobileBottomNav />}
+        <AuthModal />
+        {/* {!pathname.startsWith('/admin') && <GoogleOneTapPrompt />} */}
+        {!pathname.startsWith('/admin') && <EnquiryLauncher />}
+      </div>
+    </PropertyHeaderProvider>
   );
 };
 
