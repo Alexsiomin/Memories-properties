@@ -391,11 +391,17 @@ const Developments = () => {
             {sortedDevelopments.map((d: Development, i) => {
               const s = soldStats.get(d.name);
               return (
-              <article key={`${d.slug}-${i}`} className="group reveal" data-reveal-delay={String((i % 3) * 100)}>
-                <Link
-                  to={`/developments/${d.slug}`}
-                  className="block rounded-none overflow-hidden bg-card border border-border"
-                >
+              <article
+                key={`${d.slug}-${i}`}
+                className="group reveal cursor-pointer rounded-none overflow-hidden bg-card border border-border"
+                data-reveal-delay={String((i % 3) * 100)}
+                onClick={() => navigate(`/developments/${d.slug}`)}
+              >
+                {/* A plain div, not a <Link>/<a> — the gallery below renders its
+                    own prev/next <button>s, and nesting a <button> inside an
+                    <a> is invalid HTML that breaks click handling (clicking an
+                    arrow would navigate instead of flipping the photo). */}
+                <div>
                   <div className="relative">
                     <ListingGallery
                       images={(() => {
@@ -431,7 +437,7 @@ const Developments = () => {
                       </p>
                     )}
                   </div>
-                </Link>
+                </div>
               </article>
               );
             })}

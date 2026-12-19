@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { getHiddenDeveloperIds } from '@/lib/propertyDisplay';
@@ -18,6 +18,7 @@ import {
 import residential from '@/assets/proj-residential.jpg';
 
 const SoldProjects = () => {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<UnitRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<'price-asc' | 'price-desc'>('price-asc');
@@ -109,11 +110,17 @@ const SoldProjects = () => {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {developments.map((d: Development, i) => (
-              <article key={`${d.slug}-${i}`} className="group reveal" data-reveal-delay={String((i % 2) * 100)}>
-                <Link
-                  to={`/developments/${d.slug}`}
-                  className="block rounded-none overflow-hidden bg-card border border-border"
-                >
+              <article
+                key={`${d.slug}-${i}`}
+                className="group reveal cursor-pointer rounded-none overflow-hidden bg-card border border-border"
+                data-reveal-delay={String((i % 2) * 100)}
+                onClick={() => navigate(`/developments/${d.slug}`)}
+              >
+                {/* A plain div, not a <Link>/<a> — the gallery below renders its
+                    own prev/next <button>s, and nesting a <button> inside an
+                    <a> is invalid HTML that breaks click handling (clicking an
+                    arrow would navigate instead of flipping the photo). */}
+                <div>
                   <div className="relative">
                     <ListingGallery
                       images={(() => {
@@ -146,7 +153,7 @@ const SoldProjects = () => {
                       </p>
                     )}
                   </div>
-                </Link>
+                </div>
               </article>
             ))}
           </div>

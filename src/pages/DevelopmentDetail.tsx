@@ -943,7 +943,7 @@ const DevelopmentDetail = () => {
                 disabled={relatedActive === 0}
                 onClick={() => {
                   const el = relatedScrollRef.current;
-                  const card = el?.querySelector('a') as HTMLElement | null;
+                  const card = el?.querySelector(':scope > div') as HTMLElement | null;
                   const step = card ? card.getBoundingClientRect().width + 24 : (el?.clientWidth ?? 0) * 0.85;
                   el?.scrollBy({ left: -step, behavior: 'smooth' });
                 }}
@@ -957,7 +957,7 @@ const DevelopmentDetail = () => {
                 disabled={relatedActive >= relatedDevs.length - 1}
                 onClick={() => {
                   const el = relatedScrollRef.current;
-                  const card = el?.querySelector('a') as HTMLElement | null;
+                  const card = el?.querySelector(':scope > div') as HTMLElement | null;
                   const step = card ? card.getBoundingClientRect().width + 24 : (el?.clientWidth ?? 0) * 0.85;
                   el?.scrollBy({ left: step, behavior: 'smooth' });
                 }}
@@ -975,11 +975,16 @@ const DevelopmentDetail = () => {
             {relatedDevs.map((d) => {
               const s = relatedSoldStats.get(d.name);
               return (
-                <Link
+                <div
                   key={d.slug}
-                  to={`/developments/${d.slug}`}
-                  className="group snap-start shrink-0 basis-[85%] xs:basis-[70%] sm:basis-[calc(50%-0.75rem)] lg:basis-auto lg:shrink overflow-hidden bg-card border border-border rounded-none"
+                  className="group snap-start shrink-0 basis-[85%] xs:basis-[70%] sm:basis-[calc(50%-0.75rem)] lg:basis-auto lg:shrink overflow-hidden bg-card border border-border rounded-none cursor-pointer"
+                  onClick={() => navigate(`/developments/${d.slug}`)}
                 >
+                  {/* A plain div, not a <Link>/<a> — the gallery below renders
+                      its own prev/next <button>s, and nesting a <button>
+                      inside an <a> is invalid HTML that breaks click handling
+                      (clicking an arrow would navigate instead of flipping
+                      the photo). */}
                   <div className="relative">
                     <ListingGallery
                       images={(() => {
@@ -1014,7 +1019,7 @@ const DevelopmentDetail = () => {
                       </p>
                     )}
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>
