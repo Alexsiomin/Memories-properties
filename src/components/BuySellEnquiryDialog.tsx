@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { getVisitorJourneySnapshot } from '@/lib/visitor-journey';
 import { getSessionId } from '@/lib/session-id';
@@ -86,6 +86,40 @@ const BuySellEnquiryDialog = ({ open, onOpenChange }: Props) => {
     message: '',
   };
   const [form, setForm] = useState(empty);
+
+  useEffect(() => {
+    if (!open || !user) return;
+
+    const loadProfile = async () => {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, phone_country, phone_number')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
+      const metaFull = meta.full_name || meta.name || meta.display_name || '';
+      const metaGiven = meta.given_name || metaFull.split(' ')[0] || '';
+      const metaFamily = meta.family_name || metaFull.split(' ').slice(1).join(' ') || '';
+
+      const firstName = profile?.first_name || metaGiven;
+      const lastName = profile?.last_name || metaFamily;
+      const fullName = [firstName, lastName].filter(Boolean).join(' ') || metaFull;
+      const email = user.email || '';
+      const phone = profile?.phone_number
+        ? `${profile.phone_country || ''}${profile.phone_number}`.replace(/^\+\+/, '+')
+        : '';
+
+      setForm((f) => ({
+        ...f,
+        fullName: f.fullName || fullName,
+        email: f.email || email,
+        phone: f.phone || phone,
+      }));
+    };
+
+    loadProfile();
+  }, [open, user]);
 
   const resetAndClose = () => {
     onOpenChange(false);
