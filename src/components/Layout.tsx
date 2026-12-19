@@ -1,10 +1,9 @@
-import { useEffect, useState, lazy, Suspense, useRef } from 'react';
+import { useEffect, Suspense, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Masthead, { MobileBottomNav } from '@/components/Masthead';
 import AuthModal from '@/components/AuthModal';
 // import GoogleOneTapPrompt from '@/components/GoogleOneTapPrompt';
-// Lazy-loaded: pulls react-markdown (~70KB) — keep it out of the main bundle.
-const ConciergeWidget = lazy(() => import('@/components/ConciergeWidget'));
+import EnquiryLauncher from '@/components/EnquiryLauncher';
 import { useAuth } from '@/hooks/use-auth';
 
 import SiteFooter from '@/components/SiteFooter';
@@ -17,37 +16,8 @@ const Layout = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const [showConcierge, setShowConcierge] = useState(false);
   usePageView();
   useEffect(() => { trackReferralOnce(); }, []);
-
-  // Defer the chat widget (pulls react-markdown) until the browser is idle or
-  // the user first interacts, so its chunk never competes with first paint.
-  useEffect(() => {
-    let done = false;
-    const load = () => {
-      if (done) return;
-      done = true;
-      setShowConcierge(true);
-    };
-    const opts = { once: true, passive: true } as AddEventListenerOptions;
-    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) =>
-      window.addEventListener(evt, load, opts)
-    );
-    const ric = (window as any).requestIdleCallback as
-      | ((cb: () => void, o?: { timeout: number }) => number)
-      | undefined;
-    const handle = ric ? ric(load, { timeout: 5000 }) : window.setTimeout(load, 4000);
-    return () => {
-      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) =>
-        window.removeEventListener(evt, load)
-      );
-      if (ric && (window as any).cancelIdleCallback) (window as any).cancelIdleCallback(handle);
-      else window.clearTimeout(handle as number);
-    };
-  }, []);
-
-
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -83,11 +53,7 @@ const Layout = () => {
       {!/^\/properties\/[^/]+$/.test(pathname) && <MobileBottomNav />}
       <AuthModal />
       {/* {!pathname.startsWith('/admin') && <GoogleOneTapPrompt />} */}
-      {!pathname.startsWith('/admin') && showConcierge && (
-        <Suspense fallback={null}>
-          <ConciergeWidget />
-        </Suspense>
-      )}
+      {!pathname.startsWith('/admin') && <EnquiryLauncher />}
     </div>
   );
 };
