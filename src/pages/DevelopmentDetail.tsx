@@ -470,7 +470,7 @@ const DevelopmentDetail = () => {
       {dev && (
         <section className="container mx-auto px-4 md:px-6 2xl:px-8 pt-0 md:pt-8 pb-10 grid grid-cols-1 lg:grid-cols-[1fr_240px] 2xl:grid-cols-[1fr_280px] gap-6 2xl:gap-8 items-start">
           {/* Breadcrumb — below gallery on mobile, above on desktop */}
-          <div className="order-2 lg:col-span-2 lg:row-start-1 -mx-4 md:mx-0 px-4 md:px-0 pt-4 md:pt-0 pb-2">
+          <div className="order-2 lg:col-start-1 lg:col-span-2 lg:row-start-1 -mx-4 md:mx-0 px-4 md:px-0 pt-4 md:pt-0 pb-2">
             <Breadcrumb>
               <BreadcrumbList className="text-xs sm:text-sm flex-nowrap overflow-hidden">
                 <BreadcrumbItem className="shrink-0">
@@ -492,7 +492,7 @@ const DevelopmentDetail = () => {
             </Breadcrumb>
           </div>
           {/* Gallery block — first on mobile, second row on desktop */}
-          <div className="order-1 lg:row-start-2">
+          <div className="order-1 lg:col-start-1 lg:row-start-2">
             <div
               className="relative overflow-hidden bg-muted group -mx-4 md:mx-0 h-[75vh] md:h-auto"
               onTouchStart={onGalleryTouchStart}
@@ -596,7 +596,7 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* Rest of details — below breadcrumb on mobile, third row on desktop */}
-          <div className="order-3 lg:row-start-3">
+          <div className="order-3 lg:col-start-1 lg:row-start-3">
             <div className="pt-8 pb-6 border-b border-foreground/15 hidden md:block">
               <Link to="/developments" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm mb-4">
                 <ArrowLeft size={16} /> All new homes
@@ -808,7 +808,7 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* RIGHT — Sticky CTA card */}
-          <aside className="lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch lg:sticky lg:top-24">
+          <aside className="lg:col-start-2 lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch lg:sticky lg:top-24">
             <div className="border border-border bg-card shadow-sm overflow-hidden">
               <div className="p-6 border-slate-300">
               {allSold ? (
