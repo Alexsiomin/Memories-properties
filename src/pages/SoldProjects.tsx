@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import SEO from '@/components/SEO';
-import Thumbnail from '@/components/Thumbnail';
+import ListingGallery from '@/components/ListingGallery';
 import {
   buildDevelopments,
   bedRange,
   bathRange,
   formatEur,
   priceRange,
-  soldStatsByProject,
+  developmentGallery,
   type Development,
   type UnitRow,
 } from '@/lib/developments';
@@ -53,11 +52,6 @@ const SoldProjects = () => {
     const sorted = [...list].sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity));
     return sort === 'price-asc' ? sorted : sorted.reverse();
   }, [rows, sort]);
-
-  // Sold-progress stats need the full unfiltered row set — every project
-  // shown here is already 100% sold by definition (that's what qualifies it
-  // for this page), so this naturally renders "X of X sold — 100%".
-  const soldStats = useMemo(() => soldStatsByProject(rows), [rows]);
 
   return (
     <>
@@ -118,55 +112,39 @@ const SoldProjects = () => {
               <article key={`${d.slug}-${i}`} className="group reveal" data-reveal-delay={String((i % 2) * 100)}>
                 <Link
                   to={`/developments/${d.slug}`}
-                  className="block rounded-none overflow-hidden bg-card border border-border hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                  className="block rounded-none overflow-hidden bg-card border border-border"
                 >
                   <div className="relative">
-                    <Thumbnail
-                      src={d.cover || residential}
+                    <ListingGallery
+                      images={(() => {
+                        const gallery = developmentGallery(d);
+                        return gallery.length ? gallery : [d.cover || residential];
+                      })()}
                       alt={d.location ? `Sold-out development in ${d.location}` : 'Sold-out development'}
-                      wrapperClassName="aspect-[4/3]"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />
-                    {d.location && (
-                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white/90 backdrop-blur text-foreground text-xs font-medium">
-                        <MapPin size={12} />
-                        {d.location}
-                      </span>
-                    )}
+                    <span className="absolute top-0 left-0 inline-flex items-center px-3 py-1.5 rounded-none bg-foreground text-background text-[11px] font-semibold uppercase tracking-wide">
+                      Sold Out
+                    </span>
                   </div>
                   <div className="p-5">
                     <h3 className="text-lg font-montserrat font-extrabold text-foreground">
                       {d.name}
                     </h3>
                     {d.minPrice != null && (
-                      <p className="mt-1 text-lg font-semibold text-foreground flex items-start gap-1.5">
+                      <p className="mt-1 text-lg font-semibold text-foreground">
                         {d.minPrice === d.maxPrice
                           ? formatEur(d.minPrice)
                           : `From ${priceRange(d)}`}
-                        <ArrowUpRight
-                          size={18}
-                          className="shrink-0 mt-0.5 text-accent opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
-                        />
                       </p>
                     )}
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
                       {[bedRange(d), bathRange(d), d.categories[0]].filter(Boolean).join(' | ')}
                     </p>
-                    {(() => {
-                      const s = soldStats.get(d.name);
-                      if (!s || s.total === 0) return null;
-                      return (
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                            <span>{s.sold} of {s.total} sold</span>
-                            <span>{s.pct}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })()}
+                    {d.location && (
+                      <p className="text-foreground/60 mt-0.5 text-base">
+                        {d.location}
+                      </p>
+                    )}
                   </div>
                 </Link>
               </article>
