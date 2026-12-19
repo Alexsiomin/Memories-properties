@@ -1,21 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-
-/** Stable per-browser session id used to group anonymous page views. */
-function getSessionId(): string {
-  try {
-    const key = 'mp_session_id';
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return 'anonymous';
-  }
-}
+import { getSessionId, getSessionUtm } from '@/lib/session-id';
 
 /**
  * Records a page view on every route change. Failures are silently ignored —
@@ -33,6 +19,7 @@ export function usePageView() {
       pathname.match(/^\/properties\/(?!region\/)([^/]+)\/?$/) ||
       pathname.match(/^\/developments\/([^/]+)\/?$/);
     const property_slug = slugMatch ? slugMatch[1] : null;
+    const utm = getSessionUtm();
 
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -44,6 +31,9 @@ export function usePageView() {
         referrer: document.referrer || null,
         session_id: getSessionId(),
         user_id: user?.id ?? null,
+        utm_source: utm.utm_source,
+        utm_medium: utm.utm_medium,
+        utm_campaign: utm.utm_campaign,
       });
     })();
 

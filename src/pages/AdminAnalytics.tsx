@@ -23,7 +23,9 @@ type PageViewRow = {
   title: string | null;
   referrer: string | null;
   session_id: string | null;
+  user_id: string | null;
   created_at: string;
+  utm_source: string | null;
 };
 
 type PropertyRow = {
@@ -37,7 +39,14 @@ type JourneySnapshot = {
   recentlyViewed?: { id: string; title: string; slug: string | null }[];
 } | null | undefined;
 
-type EnquiryMetaRow = { metadata?: { journey?: JourneySnapshot } | null };
+// A visitor can convert through any of three forms (property enquiry /
+// quick enquiry list, the contact page, or a tour request) — all three
+// need to be combined for an accurate lead count and conversion rate.
+// Previously only `enquiries` was counted, which silently undercounted
+// real leads (and, until a separate bug in the tour-request form was
+// fixed alongside this, `tour_requests` had never recorded a single row).
+type LeadRow = { id: string; created_at: string; session_id: string | null; metadata: { journey?: JourneySnapshot } | null };
+const LEAD_TABLES = ['enquiries', 'contact_submissions', 'tour_requests'] as const;
 
 const RANGE_OPTIONS: RangeDays[] = [7, 30, 90];
 
@@ -59,7 +68,7 @@ export default function AdminAnalytics() {
   const [loading, setLoading] = useState(true);
   const [views, setViews] = useState<PageViewRow[]>([]);
   const [properties, setProperties] = useState<PropertyRow[]>([]);
-  const [enquiryCount, setEnquiryCount] = useState(0);
+  const [leads, setLeads] = useState<LeadRow[]>([]);
   const [viewedIdsWithEnquiry, setViewedIdsWithEnquiry] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -72,11 +81,11 @@ export default function AdminAnalytics() {
       // server-configured max row count (1000), which was quietly
       // truncating these .limit(5000)/.limit(20000) calls back down to
       // 1000 rows and skewing every stat on this page.
-      const [viewsData, propsData, enquiriesCountRes, enquiriesMetaData] = await Promise.all([
+      const [viewsData, propsData, ...leadResults] = await Promise.all([
         fetchAllRows<PageViewRow>((from, to) =>
           supabase
             .from('page_views')
-            .select('path, property_slug, title, referrer, session_id, created_at')
+            .select('path, property_slug, title, referrer, session_id, user_id, created_at, utm_source')
             .gte('created_at', since)
             .order('created_at', { ascending: true })
             .range(from, to)
@@ -88,21 +97,24 @@ export default function AdminAnalytics() {
             .order('id', { ascending: true })
             .range(from, to)
         ).catch(() => []),
-        supabase.from('enquiries').select('id', { count: 'exact', head: true }).gte('created_at', since),
-        fetchAllRows<EnquiryMetaRow>((from, to) =>
-          supabase
-            .from('enquiries')
-            .select('metadata')
-            .gte('created_at', since)
-            .order('created_at', { ascending: true })
-            .range(from, to)
-        ).catch(() => []),
+        ...LEAD_TABLES.map((table) =>
+          fetchAllRows<LeadRow>((from, to) =>
+            supabase
+              .from(table)
+              .select('id, created_at, session_id, metadata')
+              .gte('created_at', since)
+              .order('created_at', { ascending: true })
+              .range(from, to)
+          ).catch(() => [])
+        ),
       ]);
 
       if (cancelled) return;
 
+      const leads: LeadRow[] = leadResults.flat();
+
       const ids = new Set<string>();
-      (enquiriesMetaData ?? []).forEach((row) => {
+      leads.forEach((row) => {
         row.metadata?.journey?.recentlyViewed?.forEach((v) => {
           if (v.id) ids.add(v.id);
           if (v.slug) ids.add(v.slug);
@@ -111,7 +123,7 @@ export default function AdminAnalytics() {
 
       setViews(viewsData ?? []);
       setProperties(propsData ?? []);
-      setEnquiryCount(enquiriesCountRes.count ?? 0);
+      setLeads(leads);
       setViewedIdsWithEnquiry(ids);
       setLoading(false);
     })();
@@ -136,15 +148,16 @@ export default function AdminAnalytics() {
     });
     const topReferrer = Array.from(referrerCounts.entries()).sort((a, b) => b[1] - a[1])[0];
     const conversionRate = uniqueSessions.size
-      ? ((enquiryCount / uniqueSessions.size) * 100).toFixed(1)
+      ? ((leads.length / uniqueSessions.size) * 100).toFixed(1)
       : '0.0';
     return {
       totalViews: views.length,
       uniqueSessions: uniqueSessions.size,
       topReferrer: topReferrer ? `${topReferrer[0]} (${topReferrer[1]})` : '—',
       conversionRate,
+      leadCount: leads.length,
     };
-  }, [views, enquiryCount]);
+  }, [views, leads]);
 
   const dailySeries = useMemo(() => {
     const buckets = new Map<string, number>();
@@ -189,6 +202,83 @@ export default function AdminAnalytics() {
         return { ...row, hot: row.count >= 3 && !hasEnquiry };
       });
   }, [views, propertyBySlugOrId, viewedIdsWithEnquiry]);
+
+  // Which traffic-source category each session arrived through, taken from
+  // that session's very first recorded page view — the one that still
+  // carries the real external referrer, before later clicks within the
+  // site start showing "Internal" instead.
+  const sessionEntryCategory = useMemo(() => {
+    const firstSeenAt = new Map<string, string>();
+    const category = new Map<string, string>();
+    views.forEach((v) => {
+      if (!v.session_id) return;
+      const seen = firstSeenAt.get(v.session_id);
+      if (!seen || v.created_at < seen) {
+        firstSeenAt.set(v.session_id, v.created_at);
+        category.set(v.session_id, classifyReferrer(v.referrer).split(' · ')[0]);
+      }
+    });
+    return category;
+  }, [views]);
+
+  const convertedSessionIds = useMemo(
+    () => new Set(leads.map((l) => l.session_id).filter((s): s is string => !!s)),
+    [leads]
+  );
+
+  // Conversion % per traffic-source category — not every lead can be
+  // credited to a source (a lead submitted before this session_id capture
+  // went live, or from a session with no recorded page view, has no match),
+  // so this is scoped to sessions we can actually trace.
+  const sourceConversion = useMemo(() => {
+    const bySource = new Map<string, { sessions: Set<string>; converted: number }>();
+    sessionEntryCategory.forEach((cat, sessionId) => {
+      const entry = bySource.get(cat) ?? { sessions: new Set<string>(), converted: 0 };
+      entry.sessions.add(sessionId);
+      if (convertedSessionIds.has(sessionId)) entry.converted += 1;
+      bySource.set(cat, entry);
+    });
+    return Array.from(bySource.entries())
+      .map(([label, { sessions, converted }]) => ({
+        label,
+        sessions: sessions.size,
+        converted,
+        rate: sessions.size ? ((converted / sessions.size) * 100).toFixed(1) : '0.0',
+      }))
+      .sort((a, b) => b.sessions - a.sessions);
+  }, [sessionEntryCategory, convertedSessionIds]);
+
+  // A specific visitor (not just a popular listing overall) who looked at
+  // the same property 3+ times this browsing session without enquiring —
+  // a stronger "call them" signal than the site-wide most-viewed list,
+  // since it's one person circling back, not several different visitors.
+  const visitorHotLeads = useMemo(() => {
+    const counter = new Map<string, {
+      sessionId: string; slug: string; title: string; propertyId: string | null;
+      count: number; lastViewed: string; userId: string | null;
+    }>();
+    views.forEach((v) => {
+      if (!v.session_id || !v.property_slug) return;
+      const key = `${v.session_id}::${v.property_slug}`;
+      const cur = counter.get(key) ?? {
+        sessionId: v.session_id,
+        slug: v.property_slug,
+        title: v.title || v.property_slug,
+        propertyId: propertyBySlugOrId.get(v.property_slug)?.id ?? null,
+        count: 0,
+        lastViewed: v.created_at,
+        userId: v.user_id,
+      };
+      cur.count += 1;
+      if (v.created_at > cur.lastViewed) cur.lastViewed = v.created_at;
+      if (v.user_id) cur.userId = v.user_id;
+      counter.set(key, cur);
+    });
+    return Array.from(counter.values())
+      .filter((row) => row.count >= 3 && !convertedSessionIds.has(row.sessionId))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15);
+  }, [views, propertyBySlugOrId, convertedSessionIds]);
 
   const [alertRunResult, setAlertRunResult] = useState<{ alertsChecked: number; matchesCreated: number; emailsSent: number; emailProviderConfigured: boolean } | null>(null);
   const [runningAlerts, setRunningAlerts] = useState(false);
@@ -277,7 +367,10 @@ export default function AdminAnalytics() {
         </div>
 
         <div className="border border-border bg-card p-6 rounded-xl">
-          <h2 className="text-xl font-semibold mb-4 text-foreground">Traffic sources</h2>
+          <h2 className="text-xl font-semibold mb-1 text-foreground">Traffic sources</h2>
+          <p className="text-sm text-muted-foreground mb-4">
+            Conv. = share of that source's sessions that went on to submit an enquiry, tour request or contact form.
+          </p>
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : referrerBreakdown.length === 0 ? (
@@ -286,11 +379,14 @@ export default function AdminAnalytics() {
             <ul className="space-y-3">
               {referrerBreakdown.map(([label, count]) => {
                 const pct = stats.totalViews ? Math.round((count / stats.totalViews) * 100) : 0;
+                const conv = sourceConversion.find((s) => s.label === label);
                 return (
                   <li key={label}>
                     <div className="flex justify-between text-sm mb-1">
                       <span className="text-foreground">{label}</span>
-                      <span className="text-muted-foreground tabular-nums">{count} · {pct}%</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        {count} · {pct}%{conv ? ` · conv. ${conv.rate}%` : ''}
+                      </span>
                     </div>
                     <div className="h-1.5 rounded-full bg-border overflow-hidden">
                       <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
@@ -334,6 +430,54 @@ export default function AdminAnalytics() {
                       Hot lead
                     </span>
                   )}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="border border-border bg-card p-6 rounded-xl mt-6">
+        <h2 className="text-xl font-semibold mb-1 text-foreground">Repeat visitors without an enquiry</h2>
+        <p className="text-sm text-muted-foreground mb-4 flex items-center gap-1.5">
+          <Flame size={14} className="text-accent" /> One visitor viewing the same listing 3+ times this session, with no enquiry yet — a stronger signal than overall view count, since it's one person circling back rather than several.
+        </p>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : visitorHotLeads.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No repeat-viewer sessions flagged yet.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {visitorHotLeads.map((row) => (
+              <li key={`${row.sessionId}::${row.slug}`} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  {row.propertyId ? (
+                    <Link
+                      to={`/properties/${row.slug}`}
+                      target="_blank"
+                      className="truncate underline-offset-2 hover:underline"
+                    >
+                      {row.title}
+                    </Link>
+                  ) : (
+                    <span className="truncate">{row.title}</span>
+                  )}
+                  {row.userId ? (
+                    <Link
+                      to={`/admin/users-list/${row.userId}`}
+                      className="shrink-0 text-[10px] font-semibold uppercase tracking-wide bg-accent/15 text-accent px-2 py-0.5 rounded-full hover:bg-accent/25"
+                    >
+                      Known visitor
+                    </Link>
+                  ) : (
+                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide bg-border text-muted-foreground px-2 py-0.5 rounded-full">
+                      Anonymous
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  last {new Date(row.lastViewed).toLocaleDateString()}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{row.count}</span>
               </li>

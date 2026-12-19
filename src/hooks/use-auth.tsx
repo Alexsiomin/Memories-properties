@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { consumeAuthNext, peekAuthNext } from '@/lib/auth-redirect';
+import { claimAnonymousPageViews } from '@/lib/session-id';
 
 interface AuthCtx {
   user: User | null;
@@ -66,6 +67,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         // both races past the 5-minute dedupe check and double-inserts.
         if (event === 'SIGNED_IN') {
           setTimeout(() => { recordActivity(uid); }, 0);
+          // Attach this browser's earlier anonymous page views (same
+          // session, before they logged in/signed up) to the account, so
+          // admin can see the lead's full journey, not just what happened
+          // after they logged in.
+          claimAnonymousPageViews(uid);
         }
       }
     });

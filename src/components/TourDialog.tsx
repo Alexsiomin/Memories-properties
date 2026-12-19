@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { publicTitle, publicPrice } from '@/lib/propertyDisplay';
 import { trackLead } from '@/lib/track-lead';
+import { getVisitorJourneySnapshot } from '@/lib/visitor-journey';
+import { getSessionId } from '@/lib/session-id';
 
 export type TourProperty = {
   id: string;
@@ -161,6 +163,7 @@ const TourDialog = ({ open, onOpenChange, property }: TourDialogProps) => {
       preferred_time: primary.time,
       tour_type: 'in_person',
       message: composedMessage,
+      session_id: getSessionId(),
       metadata: { journey: getVisitorJourneySnapshot() },
     });
     setSubmitting(false);

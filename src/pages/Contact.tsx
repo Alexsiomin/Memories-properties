@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getVisitorJourneySnapshot } from '@/lib/visitor-journey';
+import { getSessionId } from '@/lib/session-id';
 import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -108,6 +109,7 @@ const Contact = () => {
       message: d.message || null,
       preferred_date: d.appointmentDate ? format(d.appointmentDate, 'yyyy-MM-dd') : null,
       preferred_time: d.appointmentTime || null,
+      session_id: getSessionId(),
       metadata: {
         source: 'Contact page',
         source_path: typeof window !== 'undefined' ? window.location.pathname : '/contact',

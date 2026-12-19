@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ChevronDown, ArrowRight } from 'lucide-react';
 import portrait from '@/assets/concierge-agent.jpg';
 import { getVisitorJourneySnapshot } from '@/lib/visitor-journey';
+import { getSessionId } from '@/lib/session-id';
 
 type DropdownProps = {
   value: string;
@@ -150,6 +151,7 @@ const EnquiryList = () => {
       property_type: result.data.propertyType,
       region: result.data.region,
       message: form.message.trim() || null,
+      session_id: getSessionId(),
       metadata: { journey: getVisitorJourneySnapshot() },
     });
     setSubmitting(false);
