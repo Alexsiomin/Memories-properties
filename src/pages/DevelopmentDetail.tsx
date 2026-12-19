@@ -6,7 +6,6 @@ import { ArrowLeft, ArrowUpRight, Building2, Calendar, Tag, MapPin, BedDouble, B
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import SEO from '@/components/SEO';
-import Thumbnail from '@/components/Thumbnail';
 import ListingGallery from '@/components/ListingGallery';
 import TourDialog, { type TourProperty } from '@/components/TourDialog';
 import EnquiryDialog, { type EnquiryProperty } from '@/components/EnquiryDialog';
@@ -34,6 +33,7 @@ import {
   isSold,
   isReserved,
   soldStatsByProject,
+  developmentGallery,
   type Development,
   type UnitRow,
 } from '@/lib/developments';
@@ -978,14 +978,15 @@ const DevelopmentDetail = () => {
                 <Link
                   key={d.slug}
                   to={`/developments/${d.slug}`}
-                  className="group snap-start shrink-0 basis-[85%] xs:basis-[70%] sm:basis-[calc(50%-0.75rem)] lg:basis-auto lg:shrink overflow-hidden bg-card border border-border rounded-none hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                  className="group snap-start shrink-0 basis-[85%] xs:basis-[70%] sm:basis-[calc(50%-0.75rem)] lg:basis-auto lg:shrink overflow-hidden bg-card border border-border rounded-none"
                 >
                   <div className="relative">
-                    <Thumbnail
-                      src={d.cover || residential}
+                    <ListingGallery
+                      images={(() => {
+                        const gallery = developmentGallery(d);
+                        return gallery.length ? gallery : [d.cover || residential];
+                      })()}
                       alt={d.location ? `New development in ${d.location}` : 'New development'}
-                      wrapperClassName="aspect-[4/3] sm:aspect-[652/460]"
-                      className="w-full h-full object-cover object-center"
                     />
                     {/* Status badge — same top-left treatment as property listing
                         cards, but a development reports progress rather than a
@@ -995,10 +996,6 @@ const DevelopmentDetail = () => {
                         Sold {s.pct}%
                       </span>
                     )}
-                    {/* Reveal-on-hover arrow, overlaid on the picture itself. */}
-                    <span className="absolute bottom-3 right-3 inline-flex items-center justify-center w-9 h-9 rounded-full bg-background/90 text-foreground opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-sm">
-                      <ArrowUpRight size={18} />
-                    </span>
                   </div>
                   <div className="p-5">
                     {d.minPrice != null && (

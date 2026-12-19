@@ -128,6 +128,28 @@ export function formatEur(n: number | null): string {
 }
 
 /**
+ * Distinct photos across a development's units, for a card-level mini
+ * gallery (left/right flip-through) — separate from `cover`, which is just
+ * the single first-available image used as a static fallback. Prefers each
+ * unit's cover_image first, then its other images, in unit order, and stops
+ * once `limit` unique photos are collected.
+ */
+export function developmentGallery(d: Development, limit = 8): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const u of d.units) {
+    const candidates = [u.cover_image, ...(u.images ?? [])].filter((x): x is string => !!x);
+    for (const img of candidates) {
+      if (seen.has(img)) continue;
+      seen.add(img);
+      out.push(img);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/**
  * Group unit rows into developments.
  * - Default: only available, for-sale units.
  * - { sold: true }: only developments where EVERY unit is sold (fully sold-out).
