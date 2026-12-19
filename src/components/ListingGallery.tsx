@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Thumbnail from '@/components/Thumbnail';
 
 type Props = {
@@ -67,9 +67,9 @@ const ListingGallery = ({ images, alt, eager }: Props) => {
           e.stopPropagation();
           scrollPrev();
         }}
-        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 flex items-center justify-center rounded-full bg-white/90 text-foreground shadow-md opacity-0 group-hover:opacity-100 hover:bg-white transition-all duration-300"
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-[26px] h-[26px] flex items-center justify-center rounded-full bg-white text-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300"
       >
-        <ChevronLeft size={16} />
+        <ArrowLeft size={14} />
       </button>
       <button
         type="button"
@@ -78,9 +78,9 @@ const ListingGallery = ({ images, alt, eager }: Props) => {
           e.stopPropagation();
           scrollNext();
         }}
-        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 flex items-center justify-center rounded-full bg-white/90 text-foreground shadow-md opacity-0 group-hover:opacity-100 hover:bg-white transition-all duration-300"
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-[26px] h-[26px] flex items-center justify-center rounded-full bg-white text-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300"
       >
-        <ChevronRight size={16} />
+        <ArrowRight size={14} />
       </button>
 
       <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
