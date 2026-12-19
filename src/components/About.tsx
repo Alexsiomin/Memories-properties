@@ -71,13 +71,9 @@ const About = () => {
           <h2 className="font-montserrat uppercase tracking-[0.04em] md:tracking-[0.08em] font-bold text-2xl md:text-5xl leading-[1.05] text-white">
             One agent. Long View
           </h2>
-          <p className="mt-8 text-sm md:text-base leading-relaxed text-white/85 max-w-[52ch] mx-auto">
-            Our unrivalled experience and specialist local knowledge achieve consistently exceptional results. Our commitment to excellence in prestige property is evident in every tailored strategy and successful outcome.
-          </p>
-
           <Link
             to="/about"
-            className="story-link inline-block mt-10 label text-lg text-white/90"
+            className="story-link inline-block mt-10 label text-base text-white/90"
           >
             Learn More →
           </Link>
