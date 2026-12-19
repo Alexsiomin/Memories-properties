@@ -26,6 +26,7 @@ interface FavoriteRow { id: string; property_id: string; property_title: string 
 interface SavedSearchRow { id: string; name: string | null; mode: string | null; region: string | null; created_at: string }
 interface EnquiryRow { id: string; property_type: string | null; region: string | null; created_at: string }
 interface TourRow { id: string; property_id: string | null; property_title?: string | null; preferred_date: string | null; created_at: string }
+interface ViewedPropertyRow { slug: string; title: string; propertyId: string | null; count: number; lastViewed: string }
 
 const formatDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : '—');
 const formatDateTime = (d?: string | null) =>
@@ -41,6 +42,7 @@ export default function AdminUserDetail() {
   const [searches, setSearches] = useState<SavedSearchRow[]>([]);
   const [enquiries, setEnquiries] = useState<EnquiryRow[]>([]);
   const [tours, setTours] = useState<TourRow[]>([]);
+  const [viewedProperties, setViewedProperties] = useState<ViewedPropertyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -54,6 +56,7 @@ export default function AdminUserDetail() {
         { data: s },
         { data: e },
         { data: t },
+        { data: pv },
       ] = await Promise.all([
         supabase.from('profiles').select('id, display_name, avatar_url, created_at, updated_at, first_name, middle_name, last_name, phone_country, phone_number, whatsapp_verified, dob, situation').eq('id', id).maybeSingle(),
         supabase.from('login_history').select('id, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(100),
@@ -61,6 +64,12 @@ export default function AdminUserDetail() {
         supabase.from('saved_searches').select('id, name, mode, region, created_at').eq('user_id', id).order('created_at', { ascending: false }),
         supabase.from('enquiries').select('id, property_type, region, created_at').eq('user_id', id).order('created_at', { ascending: false }),
         supabase.from('tour_requests').select('id, property_id, preferred_date, created_at').eq('user_id', id).order('created_at', { ascending: false }),
+        // Properties this specific user has looked at — only reliable from the
+        // moment they signed in (this session's page views get tagged with
+        // their user_id directly, and session-stitch.ts also backfills any
+        // earlier anonymous browsing from the same browser at sign-in time),
+        // so an account created before that change won't have earlier history.
+        supabase.from('page_views').select('property_slug, title, created_at').eq('user_id', id).not('property_slug', 'is', null).order('created_at', { ascending: false }).limit(2000),
       ]);
       if (!p) { setNotFound(true); setLoading(false); return; }
       setProfile(p as Profile);
@@ -77,6 +86,30 @@ export default function AdminUserDetail() {
         tourRows.forEach((r) => { r.property_title = r.property_id ? titleById.get(r.property_id) ?? null : null; });
       }
       setTours(tourRows);
+
+      const pvRows = (pv ?? []) as { property_slug: string; title: string | null; created_at: string }[];
+      const bySlug = new Map<string, ViewedPropertyRow>();
+      pvRows.forEach((row) => {
+        const cur = bySlug.get(row.property_slug) ?? {
+          slug: row.property_slug,
+          title: row.title || row.property_slug,
+          propertyId: null,
+          count: 0,
+          lastViewed: row.created_at,
+        };
+        cur.count += 1;
+        if (row.created_at > cur.lastViewed) cur.lastViewed = row.created_at;
+        bySlug.set(row.property_slug, cur);
+      });
+      const viewedSlugs = [...bySlug.keys()];
+      if (viewedSlugs.length) {
+        const { data: viewedProps } = await supabase.from('properties').select('id, slug, title').in('slug', viewedSlugs);
+        (viewedProps ?? []).forEach((r: { id: string; slug: string; title: string }) => {
+          const entry = bySlug.get(r.slug);
+          if (entry) { entry.propertyId = r.id; entry.title = r.title; }
+        });
+      }
+      setViewedProperties(Array.from(bySlug.values()).sort((a, b) => b.lastViewed.localeCompare(a.lastViewed)));
       setLoading(false);
     })();
   }, [isAdmin, id]);
@@ -141,6 +174,24 @@ export default function AdminUserDetail() {
                     {f.property_title || 'Untitled property'}
                   </Link>
                   <span className="text-muted-foreground"> · {formatDate(f.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold mb-3">Properties viewed ({viewedProperties.length})</h2>
+          {viewedProperties.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No tracked views yet.</p>
+          ) : (
+            <ul className="space-y-2 text-sm max-h-80 overflow-y-auto">
+              {viewedProperties.map((v) => (
+                <li key={v.slug}>
+                  <Link to={`/properties/${v.slug}`} className="text-accent hover:underline" target="_blank" rel="noopener noreferrer">
+                    {v.title}
+                  </Link>
+                  <span className="text-muted-foreground"> · {v.count}× · last {formatDate(v.lastViewed)}</span>
                 </li>
               ))}
             </ul>
