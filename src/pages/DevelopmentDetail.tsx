@@ -25,6 +25,9 @@ import {
   buildDevelopments,
   bedRange,
   bathRange,
+  bedRangeShort,
+  bathRangeShort,
+  developmentCategoryLabel,
   totalCoveredAreaRange,
   priceRange,
   formatEur,
@@ -158,6 +161,40 @@ const DevelopmentDetail = () => {
   }, [rows, slug]);
 
   const stats = useMemo(() => (dev ? soldStatsByProject(rows).get(dev.name) : undefined), [rows, dev]);
+
+  // Related developments — other active projects, same location first, then
+  // the rest, same tiered idea as the "Related Listings" on property pages.
+  const relatedSoldStats = useMemo(() => soldStatsByProject(rows), [rows]);
+  const relatedDevs: Development[] = useMemo(() => {
+    if (!dev) return [];
+    const all = buildDevelopments(rows); // available-only, same set as /developments
+    const others = all.filter((d) => d.slug !== dev.slug);
+    const sameLocation = others.filter((d) => d.location && dev.location && d.location === dev.location);
+    const rest = others.filter((d) => !(d.location && dev.location && d.location === dev.location));
+    return [...sameLocation, ...rest].slice(0, 8);
+  }, [rows, dev]);
+  const relatedScrollRef = useRef<HTMLDivElement>(null);
+  const [relatedActive, setRelatedActive] = useState(0);
+
+  useEffect(() => {
+    const el = relatedScrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const children = Array.from(el.firstElementChild?.children ?? []) as HTMLElement[];
+      if (!children.length) return;
+      const center = el.scrollLeft + el.clientWidth / 2;
+      let best = 0, bestDist = Infinity;
+      children.forEach((c, i) => {
+        const mid = c.offsetLeft + c.offsetWidth / 2;
+        const d = Math.abs(mid - center);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      setRelatedActive(best);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [relatedDevs.length]);
   const publicDevTitle = dev
     ? `${dev.categories[0] ?? 'New homes'} in ${dev.location ?? 'Cyprus'}`
     : 'New homes';
@@ -431,9 +468,9 @@ const DevelopmentDetail = () => {
 
       {/* Gallery + sticky CTA + units table in one grid */}
       {dev && (
-        <section className="container mx-auto px-4 md:px-6 2xl:px-8 pt-0 md:pt-8 pb-10 grid grid-cols-1 lg:grid-cols-3 gap-6 2xl:gap-8 items-start">
+        <section className="container mx-auto px-4 md:px-6 2xl:px-8 pt-0 md:pt-8 pb-10 grid grid-cols-1 lg:grid-cols-[1fr_240px] 2xl:grid-cols-[1fr_280px] gap-6 2xl:gap-8 items-start">
           {/* Breadcrumb — below gallery on mobile, above on desktop */}
-          <div className="order-2 lg:col-span-3 lg:row-start-1 -mx-4 md:mx-0 px-4 md:px-0 pt-4 md:pt-0 pb-2">
+          <div className="order-2 lg:col-span-2 lg:row-start-1 -mx-4 md:mx-0 px-4 md:px-0 pt-4 md:pt-0 pb-2">
             <Breadcrumb>
               <BreadcrumbList className="text-xs sm:text-sm flex-nowrap overflow-hidden">
                 <BreadcrumbItem className="shrink-0">
@@ -455,7 +492,7 @@ const DevelopmentDetail = () => {
             </Breadcrumb>
           </div>
           {/* Gallery block — first on mobile, second row on desktop */}
-          <div className="order-1 lg:col-span-2 lg:row-start-2">
+          <div className="order-1 lg:row-start-2">
             <div
               className="relative overflow-hidden bg-muted group -mx-4 md:mx-0 h-[75vh] md:h-auto"
               onTouchStart={onGalleryTouchStart}
@@ -482,7 +519,7 @@ const DevelopmentDetail = () => {
                   decoding="async"
                   // @ts-expect-error - fetchpriority is valid HTML, missing in React types
                   fetchpriority="high"
-                  className="w-full h-full md:aspect-[16/10] object-cover"
+                  className="w-full h-full md:aspect-[3/2] object-cover"
                 />
               </button>
 
@@ -559,7 +596,7 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* Rest of details — below breadcrumb on mobile, third row on desktop */}
-          <div className="order-3 lg:col-span-2 lg:row-start-3">
+          <div className="order-3 lg:row-start-3">
             <div className="pt-8 pb-6 border-b border-foreground/15 hidden md:block">
               <Link to="/developments" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm mb-4">
                 <ArrowLeft size={16} /> All new homes
@@ -771,9 +808,9 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* RIGHT — Sticky CTA card */}
-          <aside className="order-4 lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch">
-            <div className="lg:sticky lg:top-24">
-              <div className="rounded-none border border-border bg-card p-5">
+          <aside className="lg:col-span-1 lg:row-start-2 lg:row-span-2 lg:self-stretch lg:sticky lg:top-24">
+            <div className="border border-border bg-card shadow-sm overflow-hidden">
+              <div className="p-6 border-slate-300">
               {allSold ? (
                 <>
                   <span className="inline-block font-montserrat font-extrabold uppercase tracking-tight bg-foreground text-background px-3 py-1 text-sm">
@@ -787,36 +824,44 @@ const DevelopmentDetail = () => {
                   </p>
                   <Link
                     to="/sold-properties"
-                    className="mt-5 w-full h-12 rounded-none bg-foreground text-background font-semibold hover:opacity-90 transition-opacity inline-flex items-center justify-center"
+                    className="btn-cta-solid btn-cta btn-cta-block mt-5"
                   >
                     View sold projects
                   </Link>
                   <Link
                     to="/developments"
-                    className="mt-3 w-full h-12 rounded-none bg-slate-100 border border-border hover:border-foreground/40 transition-colors font-semibold text-foreground inline-flex items-center justify-center"
+                    className="btn-cta btn-cta-block mt-3"
                   >
                     Browse available developments
                   </Link>
                 </>
               ) : (
                 <>
-              <p className="text-lg font-semibold text-foreground">
-                {dev.minPrice != null ? `From ${formatEur(dev.minPrice)}` : 'Price on request'}
-              </p>
-              <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
-                {[dev.location, bedRange(dev), `${dev.unitCount} units`].filter(Boolean).join(' | ')}
-              </p>
+              <div className="hidden lg:block">
+                <p className="font-montserrat font-extrabold text-foreground text-xl sm:text-2xl leading-tight break-words">
+                  {dev.minPrice != null ? `From ${formatEur(dev.minPrice)}` : 'Price on request'}
+                </p>
+                <p className="mt-1 text-muted-foreground flex items-center gap-1.5 text-base">
+                  <MapPin size={14} /> {dev.location}
+                </p>
+              </div>
+
+              <div className="hidden lg:flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mt-5 pb-5 border-b border-border text-muted-foreground text-sm">
+                <span className="inline-flex items-center gap-1"><BedDouble size={14} /> {dev.minBeds != null ? bedRange(dev) : '—'}</span>
+                <span className="text-muted-foreground/40">·</span>
+                <span className="inline-flex items-center gap-1"><Building2 size={14} /> {dev.unitCount} units</span>
+              </div>
 
               {/* Tour scheduler quick-pick */}
               <div className="mt-5">
-                <p className="font-semibold text-foreground mb-2 text-base">Tour Property</p>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {Array.from({ length: 4 }).map((_, i) => {
+                <p className="font-montserrat font-extrabold text-foreground mb-2 text-lg whitespace-pre-line">TOUR PROPERTY{"\n"}</p>
+                <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
+                  {[0, 1, 2].map((i) => {
                     const d = new Date();
                     d.setHours(0, 0, 0, 0);
                     let added = 0;
                     let offset = 0;
-                    while (added < 4) {
+                    while (added < 3) {
                       const check = new Date(d);
                       check.setDate(d.getDate() + offset);
                       if (check.getDay() !== 0) {
@@ -833,13 +878,13 @@ const DevelopmentDetail = () => {
                         key={i}
                         type="button"
                         onClick={() => setOpenTour(true)}
-                        className="py-2 rounded-none border border-border hover:border-accent hover:text-accent transition-colors text-center text-xs"
+                        className="flex flex-col items-center justify-center border border-border hover:border-accent hover:text-accent transition-colors text-center py-2 sm:py-2.5"
                       >
-                        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <p className="text-[0.65rem] sm:text-xs uppercase tracking-wide text-muted-foreground truncate max-w-full px-0.5">
                           {i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}
                         </p>
-                        <p className="text-base font-semibold text-foreground leading-none mt-1">{d.getDate()}</p>
-                        <p className="text-[10px] uppercase text-muted-foreground mt-0.5">
+                        <p className="text-base sm:text-lg font-semibold text-foreground leading-none mt-1">{d.getDate()}</p>
+                        <p className="text-[0.65rem] sm:text-xs uppercase text-muted-foreground mt-0.5">
                           {d.toLocaleDateString(undefined, { month: 'short' })}
                         </p>
                       </button>
@@ -850,21 +895,149 @@ const DevelopmentDetail = () => {
 
               <button
                 onClick={() => setOpenTour(true)}
-                className="mt-3 w-full h-12 rounded-none bg-foreground text-background font-semibold hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2"
+                className="btn-cta-solid btn-cta btn-cta-block mt-3"
               >
-                Request a tour
+                <Calendar size={16} /> Request a tour
               </button>
               <button
                 onClick={() => setOpenEnquiry(true)}
-                className="mt-3 w-full h-12 rounded-none bg-slate-100 border border-border hover:border-foreground/40 transition-colors font-semibold text-foreground inline-flex items-center justify-center"
+                className="btn-cta btn-cta-block mt-3"
               >
                 Contact Agent
               </button>
                 </>
               )}
+              </div>
+            </div>
+        </aside>
+        </section>
+      )}
+
+      {/* Related developments — internal linking for SEO, same pattern as
+          "Related Listings" on property pages: carousel on mobile/tablet,
+          responsive grid on desktop. */}
+      {dev && relatedDevs.length > 0 && (
+        <section className="container mx-auto px-4 md:px-8 mt-14 pt-10 border-t border-border" aria-labelledby="related-dev-heading">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 id="related-dev-heading" className="font-montserrat font-extrabold text-foreground text-2xl uppercase">
+                Related Developments
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {dev.location
+                  ? `Other new-build projects in ${dev.location} and beyond.`
+                  : 'Other new-build projects curated by Memories.'}
+              </p>
+            </div>
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
+              <button
+                type="button"
+                aria-label="Previous"
+                disabled={relatedActive === 0}
+                onClick={() => {
+                  const el = relatedScrollRef.current;
+                  const card = el?.querySelector('a') as HTMLElement | null;
+                  const step = card ? card.getBoundingClientRect().width + 24 : (el?.clientWidth ?? 0) * 0.85;
+                  el?.scrollBy({ left: -step, behavior: 'smooth' });
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition-all hover:border-[#00101f] hover:bg-[#00101f] hover:text-white hover:shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-background disabled:hover:text-foreground disabled:hover:border-border disabled:hover:shadow-sm"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next"
+                disabled={relatedActive >= relatedDevs.length - 1}
+                onClick={() => {
+                  const el = relatedScrollRef.current;
+                  const card = el?.querySelector('a') as HTMLElement | null;
+                  const step = card ? card.getBoundingClientRect().width + 24 : (el?.clientWidth ?? 0) * 0.85;
+                  el?.scrollBy({ left: step, behavior: 'smooth' });
+                }}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition-all hover:border-[#00101f] hover:bg-[#00101f] hover:text-white hover:shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-background disabled:hover:text-foreground disabled:hover:border-border disabled:hover:shadow-sm"
+              >
+                <ChevronRight size={18} />
+              </button>
             </div>
           </div>
-        </aside>
+          <div
+            ref={relatedScrollRef}
+            className="mt-6 -mx-4 sm:mx-0 flex gap-6 overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-smooth no-scrollbar px-4 sm:px-0 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:overflow-visible lg:snap-none lg:px-0"
+            style={{ touchAction: 'pan-x' }}
+          >
+            {relatedDevs.map((d) => {
+              const s = relatedSoldStats.get(d.name);
+              return (
+                <Link
+                  key={d.slug}
+                  to={`/developments/${d.slug}`}
+                  className="group snap-start shrink-0 basis-[85%] xs:basis-[70%] sm:basis-[calc(50%-0.75rem)] lg:basis-auto lg:shrink overflow-hidden bg-card border border-border rounded-none hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                >
+                  <div className="relative">
+                    <Thumbnail
+                      src={d.cover || residential}
+                      alt={d.location ? `New development in ${d.location}` : 'New development'}
+                      wrapperClassName="aspect-[4/3] sm:aspect-[652/460]"
+                      className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                    />
+                    {d.location && (
+                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white/90 backdrop-blur text-foreground text-xs font-medium">
+                        <MapPin size={12} />
+                        {d.location}
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-5">
+                    {d.minPrice != null && (
+                      <p className="text-lg font-semibold text-foreground flex items-start gap-1.5">
+                        {d.minPrice === d.maxPrice
+                          ? formatEur(d.minPrice)
+                          : `From ${priceRange(d)}`}
+                        <ArrowUpRight
+                          size={18}
+                          className="shrink-0 mt-0.5 text-accent opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
+                        />
+                      </p>
+                    )}
+                    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
+                      {[bedRangeShort(d), bathRangeShort(d), developmentCategoryLabel(d.categories)].filter(Boolean).join(' | ')}
+                    </p>
+                    {(() => {
+                      if (!s || s.total === 0) return null;
+                      return (
+                        <div className="mt-3">
+                          <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
+                            <span>{s.sold} of {s.total} sold</span>
+                            <span>{s.pct}%</span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          {relatedDevs.length > 1 && (
+            <div className="mt-4 flex lg:hidden justify-center gap-1.5">
+              {relatedDevs.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Go to slide ${i + 1}`}
+                  onClick={() => {
+                    const el = relatedScrollRef.current;
+                    const child = el?.firstElementChild?.children[i] as HTMLElement | undefined;
+                    if (el && child) el.scrollTo({ left: child.offsetLeft - 16, behavior: 'smooth' });
+                  }}
+                  className={`h-1.5 rounded-full transition-all ${i === relatedActive ? 'w-6 bg-foreground' : 'w-1.5 bg-foreground/25'}`}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
