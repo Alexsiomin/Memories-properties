@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, MapPin, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Search, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
 import { getHiddenDeveloperIds } from '@/lib/propertyDisplay';
@@ -387,7 +387,9 @@ const Developments = () => {
           </div>
         ) : (
           <div className={`grid grid-cols-1 sm:grid-cols-2 gap-8 ${gridCols === 2 ? 'lg:grid-cols-2' : gridCols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-            {sortedDevelopments.map((d: Development, i) => (
+            {sortedDevelopments.map((d: Development, i) => {
+              const s = soldStats.get(d.name);
+              return (
               <article key={`${d.slug}-${i}`} className="group reveal" data-reveal-delay={String((i % 3) * 100)}>
                 <Link
                   to={`/developments/${d.slug}`}
@@ -400,10 +402,12 @@ const Developments = () => {
                       wrapperClassName="aspect-[4/3] sm:aspect-[652/460]"
                       className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />
-                    {d.location && (
-                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white/90 backdrop-blur text-foreground text-xs font-medium">
-                        <MapPin size={12} />
-                        {d.location}
+                    {/* Status badge — same top-left treatment as property listing
+                        cards, but a development reports progress rather than a
+                        single Sold/Reserved/For Sale state. */}
+                    {s && s.total > 0 && (
+                      <span className="absolute top-0 left-0 inline-flex items-center px-3 py-1.5 rounded-none bg-foreground text-background text-[11px] font-semibold uppercase tracking-wide">
+                        Sold {s.pct}%
                       </span>
                     )}
                   </div>
@@ -422,25 +426,27 @@ const Developments = () => {
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
                       {[bedRangeShort(d), bathRangeShort(d), developmentCategoryLabel(d.categories)].filter(Boolean).join(' | ')}
                     </p>
-                    {(() => {
-                      const s = soldStats.get(d.name);
-                      if (!s || s.total === 0) return null;
-                      return (
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                            <span>{s.sold} of {s.total} sold</span>
-                            <span>{s.pct}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
-                          </div>
+                    {d.location && (
+                      <p className="text-foreground/60 mt-0.5 text-base">
+                        {d.location}
+                      </p>
+                    )}
+                    {s && s.total > 0 && (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
+                          <span>{s.sold} of {s.total} sold</span>
+                          <span>{s.pct}%</span>
                         </div>
-                      );
-                    })()}
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Link>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

@@ -987,10 +987,12 @@ const DevelopmentDetail = () => {
                       wrapperClassName="aspect-[4/3] sm:aspect-[652/460]"
                       className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />
-                    {d.location && (
-                      <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white/90 backdrop-blur text-foreground text-xs font-medium">
-                        <MapPin size={12} />
-                        {d.location}
+                    {/* Status badge — same top-left treatment as property listing
+                        cards, but a development reports progress rather than a
+                        single Sold/Reserved/For Sale state. */}
+                    {s && s.total > 0 && (
+                      <span className="absolute top-0 left-0 inline-flex items-center px-3 py-1.5 rounded-none bg-foreground text-background text-[11px] font-semibold uppercase tracking-wide">
+                        Sold {s.pct}%
                       </span>
                     )}
                   </div>
@@ -1009,20 +1011,22 @@ const DevelopmentDetail = () => {
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
                       {[bedRangeShort(d), bathRangeShort(d), developmentCategoryLabel(d.categories)].filter(Boolean).join(' | ')}
                     </p>
-                    {(() => {
-                      if (!s || s.total === 0) return null;
-                      return (
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
-                            <span>{s.sold} of {s.total} sold</span>
-                            <span>{s.pct}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
-                          </div>
+                    {d.location && (
+                      <p className="text-foreground/60 mt-0.5 text-base">
+                        {d.location}
+                      </p>
+                    )}
+                    {s && s.total > 0 && (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-sm text-muted-foreground mb-1">
+                          <span>{s.sold} of {s.total} sold</span>
+                          <span>{s.pct}%</span>
                         </div>
-                      );
-                    })()}
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-accent rounded-full" style={{ width: `${s.pct}%` }} />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Link>
               );
