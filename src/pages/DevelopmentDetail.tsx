@@ -431,9 +431,9 @@ const DevelopmentDetail = () => {
 
       {/* Gallery + sticky CTA + units table in one grid */}
       {dev && (
-        <section className="container mx-auto px-6 pt-0 md:pt-8 pb-10 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <section className="container mx-auto px-4 md:px-6 2xl:px-8 pt-0 md:pt-8 pb-10 grid grid-cols-1 lg:grid-cols-3 gap-6 2xl:gap-8 items-start">
           {/* Breadcrumb — below gallery on mobile, above on desktop */}
-          <div className="order-2 lg:col-span-3 lg:row-start-1 -mx-6 md:mx-0 px-6 md:px-0 pt-4 md:pt-0 pb-2">
+          <div className="order-2 lg:col-span-3 lg:row-start-1 -mx-4 md:mx-0 px-4 md:px-0 pt-4 md:pt-0 pb-2">
             <Breadcrumb>
               <BreadcrumbList className="text-xs sm:text-sm flex-nowrap overflow-hidden">
                 <BreadcrumbItem className="shrink-0">
@@ -457,7 +457,7 @@ const DevelopmentDetail = () => {
           {/* Gallery block — first on mobile, second row on desktop */}
           <div className="order-1 lg:col-span-2 lg:row-start-2">
             <div
-              className="relative overflow-hidden bg-muted group -mx-6 md:mx-0 h-[75vh] md:h-auto"
+              className="relative overflow-hidden bg-muted group -mx-4 md:mx-0 h-[75vh] md:h-auto"
               onTouchStart={onGalleryTouchStart}
               onTouchEnd={onGalleryTouchEnd}
             >
