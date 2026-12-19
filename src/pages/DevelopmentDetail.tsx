@@ -995,17 +995,17 @@ const DevelopmentDetail = () => {
                         Sold {s.pct}%
                       </span>
                     )}
+                    {/* Reveal-on-hover arrow, overlaid on the picture itself. */}
+                    <span className="absolute bottom-3 right-3 inline-flex items-center justify-center w-9 h-9 rounded-full bg-background/90 text-foreground opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-sm">
+                      <ArrowUpRight size={18} />
+                    </span>
                   </div>
                   <div className="p-5">
                     {d.minPrice != null && (
-                      <p className="text-lg font-semibold text-foreground flex items-start gap-1.5">
+                      <p className="text-lg font-semibold text-foreground">
                         {d.minPrice === d.maxPrice
                           ? formatEur(d.minPrice)
                           : `From ${priceRange(d)}`}
-                        <ArrowUpRight
-                          size={18}
-                          className="shrink-0 mt-0.5 text-accent opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300"
-                        />
                       </p>
                     )}
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-base">
