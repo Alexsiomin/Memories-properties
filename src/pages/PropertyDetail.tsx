@@ -36,7 +36,7 @@ import PropertyMap from '@/components/PropertyMap';
 import { optimizeImage } from '@/lib/img';
 import SEO from '@/components/SEO';
 
-import { publicLocation, publicTitle, publicPrice } from '@/lib/propertyDisplay';
+import { publicLocation, publicTitle, publicPrice, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import { toast } from 'sonner';
 import residential from '@/assets/proj-residential.jpg';
 import vineyard from '@/assets/proj-vineyard.jpg';
@@ -178,6 +178,7 @@ interface LotRow {
   lot_size: string | null;
   status: string | null;
   category: string | null;
+  developer_id?: string | null;
 }
 
 interface RelatedProperty {
@@ -202,6 +203,8 @@ interface RelatedProperty {
   size?: string | null;
   tags?: string[] | null;
   listing_type?: string | null;
+  reference_code?: string | null;
+  developer_id?: string | null;
 }
 
 interface LightboxSliderProps {
@@ -486,9 +489,15 @@ const PropertyDetail = () => {
         return;
       }
       const row = data as PropertyRow;
-      setProperty(row);
+      // Some developer feeds carry a brand/project name we can't advertise
+      // publicly. `row` itself (raw title/developer_id) is still used below
+      // to query siblings/related units by title — only what actually goes
+      // on screen gets masked.
+      const hiddenIds = await getHiddenDeveloperIds();
+      const maskedRow = maskBrandedProperty(row, hiddenIds);
+      setProperty(maskedRow);
       setLoading(false);
-      trackPropertyView(row.id, row.title, row.slug ?? null);
+      trackPropertyView(row.id, maskedRow.title, row.slug ?? null);
 
       // Redirect old UUID URLs to slug URL for SEO
       if (isUuid && row.slug && row.slug !== idOrSlug) {
@@ -497,7 +506,7 @@ const PropertyDetail = () => {
 
       // Fetch related properties — smart tiered matching, available listings only:
       // 1) same project (developer + title), 2) same area + similar budget, 3) same type.
-      const selectCols = 'id, slug, title, location, price, price_value, category, region, city, district, image_key, cover_image, images, beds, baths, status, internal_area, covered_verandas, size, tags, listing_type, reference_code';
+      const selectCols = 'id, slug, title, location, price, price_value, category, region, city, district, image_key, cover_image, images, beds, baths, status, internal_area, covered_verandas, size, tags, listing_type, reference_code, developer_id';
       const RELATED_LIMIT = 6;
       const CANDIDATE_POOL = 24; // fetch a wider pool per tier, then rank by feature overlap and keep the best RELATED_LIMIT
       const excludeSold = <T,>(q: T): T =>
@@ -584,7 +593,9 @@ const PropertyDetail = () => {
         relList = [...relList, ...extra];
       }
 
-      if (!cancelled) setRelated(relList);
+      // Related/sibling listings are other properties and get masked
+      // individually by their own developer_id (tiers 2/3 can mix developers).
+      if (!cancelled) setRelated(relList.map((r) => maskBrandedProperty(r, hiddenIds)));
 
       // Fetch sibling lots for developer projects (same developer + same title)
       if (row.seller_type === 'developer' && row.developer_id) {
@@ -594,7 +605,12 @@ const PropertyDetail = () => {
           .eq('developer_id', row.developer_id)
           .eq('title', row.title)
           .order('reference_code', { ascending: true });
-        if (!cancelled) setLots((lotData ?? []) as LotRow[]);
+        // All lots here share row.developer_id (filtered above), so mask
+        // them uniformly using that same flag.
+        const masked = ((lotData ?? []) as LotRow[]).map((r) =>
+          maskBrandedProperty({ ...r, developer_id: row.developer_id }, hiddenIds)
+        );
+        if (!cancelled) setLots(masked);
       } else {
         if (!cancelled) setLots([]);
       }

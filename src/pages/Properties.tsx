@@ -41,7 +41,7 @@ import EnquiryDialog, { type EnquiryProperty } from '@/components/EnquiryDialog'
 import PrivateDossierDialog from '@/components/PrivateDossierDialog';
 import PresetsMenu, { type FilterPreset } from '@/components/PresetsMenu';
 import SEO from '@/components/SEO';
-import { publicLocation, publicTitle, displayReference, publicPrice } from '@/lib/propertyDisplay';
+import { publicLocation, publicTitle, displayReference, publicPrice, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import residential from '@/assets/proj-residential.jpg';
 import vineyard from '@/assets/proj-vineyard.jpg';
 import coastal from '@/assets/proj-coastal.jpg';
@@ -454,7 +454,8 @@ const Properties = () => {
     (async () => {
       let data: any[] | null = null;
       try {
-        data = await fetchAllRows<any>((from, to) =>
+        const hiddenIds = await getHiddenDeveloperIds();
+        const rawData = await fetchAllRows<any>((from, to) =>
           supabase
             .from('properties')
             .select('*')
@@ -462,6 +463,10 @@ const Properties = () => {
             .order('id', { ascending: true })
             .range(from, to)
         );
+        // Some developer feeds carry a brand/project name we can't advertise
+        // publicly — replace title/location with a generic description for
+        // those before they ever reach a card or the property page.
+        data = rawData.map((row) => maskBrandedProperty(row, hiddenIds));
       } catch {
         data = null;
       }

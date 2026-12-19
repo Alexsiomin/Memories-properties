@@ -5,7 +5,7 @@ import { useFavorites } from '@/hooks/use-favorites';
 import EnquiryDialog, { type EnquiryProperty } from '@/components/EnquiryDialog';
 import Thumbnail from '@/components/Thumbnail';
 import { supabase } from '@/integrations/supabase/client';
-import { publicLocation, publicPrice, publicTitle } from '@/lib/propertyDisplay';
+import { publicLocation, publicPrice, publicTitle, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import hero from '@/assets/proj-residential.jpg';
 
 type Tab = 'Featured' | 'Houses' | 'Apartments' | 'Projects';
@@ -77,17 +77,23 @@ const PropertiesPreview = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('properties')
-        .select('id, slug, title, location, city, region, district, category, price, price_value, beds, baths, cover_image, images, status, listing_type, sort_order, created_at, size, internal_area, covered_verandas, lot_size, developer_id, tags')
-        .eq('listing_type', 'sale')
-        .not('status', 'ilike', '%sold%')
-        .not('status', 'ilike', '%under offer%')
-        .order('sort_order', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(60);
+      const [{ data, error }, hiddenIds] = await Promise.all([
+        supabase
+          .from('properties')
+          .select('id, slug, title, location, city, region, district, category, price, price_value, beds, baths, cover_image, images, status, listing_type, sort_order, created_at, size, internal_area, covered_verandas, lot_size, developer_id, tags, reference_code')
+          .eq('listing_type', 'sale')
+          .not('status', 'ilike', '%sold%')
+          .not('status', 'ilike', '%under offer%')
+          .order('sort_order', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(60),
+        getHiddenDeveloperIds(),
+      ]);
       if (cancelled || error || !data) return;
-      const mapped: Property[] = data.map((row: any) => ({
+      // Some developer feeds carry a brand/project name we can't advertise
+      // publicly — replace title/location for those before display.
+      const masked = data.map((row: any) => maskBrandedProperty(row, hiddenIds));
+      const mapped: Property[] = masked.map((row: any) => ({
         id: row.id,
         slug: row.slug,
         img: row.cover_image || (row.images && row.images[0]) || hero,

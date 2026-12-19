@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAllRows';
+import { getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import SEO from '@/components/SEO';
 import Thumbnail from '@/components/Thumbnail';
 import {
@@ -25,19 +26,20 @@ const SoldProjects = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Same exclusion as the Developments list page: a developer flagged
+      // hide_project_name never gets a public, named development page.
+      const hiddenIds = [...(await getHiddenDeveloperIds())];
+
       // Paginated for the same reason as Developments.tsx: a single request
       // silently caps out at Supabase's server-configured max row count.
-      const data = await fetchAllRows<UnitRow>((from, to) =>
-        supabase
+      const data = await fetchAllRows<UnitRow>((from, to) => {
+        let q = supabase
           .from('properties')
           .select('id, slug, title, location, category, price, price_value, beds, baths, status, listing_type, cover_image, images, project_name')
-          .not('developer_id', 'is', null)
-          // Same exclusion as the Developments list page: feed-synced units
-          // (external_ref set) never get a public, named development page.
-          .is('external_ref', null)
-          .order('id', { ascending: true })
-          .range(from, to)
-      ).catch(() => []);
+          .not('developer_id', 'is', null);
+        if (hiddenIds.length) q = q.not('developer_id', 'in', `(${hiddenIds.join(',')})`);
+        return q.order('id', { ascending: true }).range(from, to);
+      }).catch(() => []);
       if (!cancelled) {
         setRows(data);
         setLoading(false);

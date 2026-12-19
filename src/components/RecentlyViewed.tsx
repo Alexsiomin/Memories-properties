@@ -4,7 +4,7 @@ import { Star, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getRecentlyViewedIds } from '@/lib/visitor-journey';
 import { useFavorites } from '@/hooks/use-favorites';
-import { publicTitle, publicLocation, publicPrice } from '@/lib/propertyDisplay';
+import { publicTitle, publicLocation, publicPrice, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 import ListingGallery from '@/components/ListingGallery';
 
 interface Row {
@@ -20,6 +20,10 @@ interface Row {
   cover_image: string | null;
   images: string[] | null;
   image_key: string;
+  beds: number | null;
+  category: string | null;
+  reference_code: string | null;
+  developer_id: string | null;
 }
 
 const IMAGE_MAP: Record<string, string> = {};
@@ -44,13 +48,19 @@ export default function RecentlyViewed({ excludeId, className }: { excludeId?: s
     const ids = getRecentlyViewedIds(excludeId);
     if (!ids.length) { setRows([]); return; }
     (async () => {
-      const { data } = await supabase
-        .from('properties')
-        .select('id, slug, title, location, city, region, price, price_value, status, cover_image, images, image_key')
-        .in('id', ids)
-        .not('listing_type', 'eq', 'withdrawn');
+      const [{ data }, hiddenIds] = await Promise.all([
+        supabase
+          .from('properties')
+          .select('id, slug, title, location, city, region, price, price_value, status, cover_image, images, image_key, beds, category, reference_code, developer_id')
+          .in('id', ids)
+          .not('listing_type', 'eq', 'withdrawn'),
+        getHiddenDeveloperIds(),
+      ]);
       if (cancelled) return;
-      const byId = new Map((data ?? []).map((r: any) => [r.id, r as Row]));
+      // Some developer feeds carry a brand/project name we can't advertise
+      // publicly — replace title/location for those before display.
+      const masked = (data ?? []).map((r: any) => maskBrandedProperty(r, hiddenIds));
+      const byId = new Map(masked.map((r: any) => [r.id, r as Row]));
       // Preserve the visitor's own most-recent-first order rather than
       // whatever order the database happens to return.
       const ordered = ids.map((id) => byId.get(id)).filter((r): r is Row => !!r);

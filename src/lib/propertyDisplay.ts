@@ -1,3 +1,15 @@
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * Developer ids flagged `hide_project_name = true` — their branding can't be
+ * shown publicly, on the grouped Projects pages or on individual listings.
+ * Call once per page load and pass the result to maskBrandedProperty.
+ */
+export async function getHiddenDeveloperIds(): Promise<Set<string>> {
+  const { data } = await supabase.from('developers').select('id').eq('hide_project_name', true);
+  return new Set((data ?? []).map((d: { id: string }) => d.id));
+}
+
 /**
  * Public display helpers for property listings.
  *
@@ -62,6 +74,43 @@ export function displayReference(referenceCode?: string | null, id?: string | nu
   const hex = (id || '').replace(/-/g, '').slice(0, 12) || '0';
   const number = (parseInt(hex, 16) % 100000).toString().padStart(5, '0');
   return `MEM${number}`;
+}
+
+/**
+ * Some developer XML feeds carry a brand/project name that, per our agency
+ * agreement, we're not permitted to advertise publicly — and unlike our own
+ * manually-entered "ProjectName - Unit" convention, these feeds bake the
+ * brand into the raw title/location in all sorts of ways (no separator at
+ * all, an en-dash instead of a hyphen, the brand as the whole title, etc.),
+ * so stripping a prefix off the text isn't reliable enough. For a property
+ * whose developer is flagged `hide_project_name` in the `developers` table,
+ * this replaces the title/location outright with a generic, brand-free
+ * description built from structural fields, before anything downstream
+ * (publicTitle/publicLocation included) ever sees the raw text.
+ *
+ * Call this right after fetching rows from `properties`, passing the set of
+ * developer ids that have `hide_project_name = true`.
+ */
+export function maskBrandedProperty<
+  T extends {
+    title?: string | null;
+    location?: string | null;
+    category?: string | null;
+    beds?: number | null;
+    reference_code?: string | null;
+    id?: string | null;
+    developer_id?: string | null;
+  },
+>(row: T, hiddenDeveloperIds: Set<string>): T {
+  if (!row.developer_id || !hiddenDeveloperIds.has(row.developer_id)) return row;
+  const bedsPart = row.beds ? `${row.beds} Bed ` : '';
+  const cat = (row.category || 'Property').trim().replace(/s$/i, '') || 'Property';
+  const ref = displayReference(row.reference_code, row.id);
+  return {
+    ...row,
+    title: `${bedsPart}${cat} (Ref ${ref})`,
+    location: (row.location ?? '').split('·')[0].trim() || row.location || '',
+  } as T;
 }
 
 export function publicPrice(

@@ -5,7 +5,7 @@ import { fetchAllRows } from '@/lib/fetchAllRows';
 import SEO from '@/components/SEO';
 import PageHeader from '@/components/PageHeader';
 import Thumbnail from '@/components/Thumbnail';
-import { publicLocation, publicTitle } from '@/lib/propertyDisplay';
+import { publicLocation, publicTitle, maskBrandedProperty, getHiddenDeveloperIds } from '@/lib/propertyDisplay';
 
 type SoldRow = {
   id: string;
@@ -19,6 +19,9 @@ type SoldRow = {
   price_value: number | null;
   cover_image: string | null;
   slug: string | null;
+  beds: number | null;
+  reference_code: string | null;
+  developer_id: string | null;
 };
 
 const formatPrice = (value: number | null, fallback: string) => {
@@ -37,17 +40,20 @@ const SoldProperties = () => {
       // Paginated: Supabase caps a single request at its server-configured
       // max row count, so a plain fetch silently truncates once sold
       // properties cross that line (958 of 2050 rows at time of writing).
+      const hiddenIds = await getHiddenDeveloperIds();
       const data = await fetchAllRows<SoldRow>((from, to) =>
         supabase
           .from('properties')
-          .select('id, title, location, city, region, district, category, price, price_value, cover_image, slug')
+          .select('id, title, location, city, region, district, category, price, price_value, cover_image, slug, beds, reference_code, developer_id')
           .ilike('status', '%sold%')
           .order('price_value', { ascending: false, nullsFirst: false })
           .order('id', { ascending: true })
           .range(from, to)
       ).catch(() => []);
       if (!active) return;
-      setItems(data);
+      // Some developer feeds carry a brand/project name we can't advertise
+      // publicly — replace title/location for those before display.
+      setItems(data.map((row) => maskBrandedProperty(row, hiddenIds)));
     })();
     return () => {
       active = false;
