@@ -86,7 +86,7 @@ export default function RecentlyViewed({ excludeId, className }: { excludeId?: s
             <Link
               key={r.id}
               to={href}
-              className="group snap-start shrink-0 basis-[80%] xs:basis-[65%] sm:basis-auto sm:shrink overflow-hidden bg-card border border-border rounded-none hover:shadow-lg transition-all duration-300"
+              className="group snap-start shrink-0 basis-[80%] xs:basis-[65%] sm:basis-auto sm:shrink overflow-hidden bg-card border border-border rounded-none"
             >
               <div className="relative">
                 {images.length > 0 ? (

@@ -35,7 +35,7 @@ const ListingGallery = ({ images, alt, eager }: Props) => {
           alt={alt}
           loading={eager ? 'eager' : 'lazy'}
           wrapperClassName="aspect-[4/3]"
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+          className="w-full h-full object-cover object-center"
         />
       </div>
     );
@@ -53,7 +53,7 @@ const ListingGallery = ({ images, alt, eager }: Props) => {
                 alt={`${alt} ${i + 1}`}
                 loading={eager && i === 0 ? 'eager' : 'lazy'}
                 wrapperClassName="h-full"
-                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                className="w-full h-full object-cover object-center"
               />
             </div>
           ))}

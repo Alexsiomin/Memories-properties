@@ -1499,7 +1499,7 @@ const Properties = () => {
                   if (isLocked) return;
                   return p.slug ? navigate(`/properties/${p.slug}`) : p.id ? navigate(`/properties/${p.id}`) : openEnquiry(p);
                 }}
-                className="group cursor-pointer rounded-none overflow-hidden bg-card hover:shadow-lg transition-all duration-300"
+                className="group cursor-pointer rounded-none overflow-hidden bg-card"
               >
                 <div className="relative">
                   <ListingGallery
