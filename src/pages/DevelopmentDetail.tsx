@@ -835,7 +835,7 @@ const DevelopmentDetail = () => {
                   </Link>
                   <Link
                     to="/developments"
-                    className="btn-cta btn-cta-block mt-3"
+                    className="btn-cta btn-cta-block mt-3 whitespace-normal text-center leading-snug h-auto py-2.5"
                   >
                     Browse available developments
                   </Link>
