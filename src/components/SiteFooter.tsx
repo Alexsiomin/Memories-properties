@@ -73,11 +73,18 @@ const SiteFooter = () => {
   const [brandIdx, setBrandIdx] = useState(0);
   const brandText = brandWords[brandIdx % brandWords.length] ?? brandWords[0];
   const isMobile = vw < 640;
-  const fontSize = isMobile ? Math.min(240, Math.floor(vw * 0.58)) : 280;
+  const fontSize = isMobile ? Math.min(240, Math.floor(vw * 0.58)) : 310;
   const density = isMobile ? 2 : 2.5;
   const dotSize = isMobile ? 1.3 : 1.7;
   const mouseRadius = isMobile ? 60 : 90;
   const force = isMobile ? 40 : 60;
+  // Desktop only: the cursor-safety margin around the text otherwise leaves
+  // the word noticeably narrower than the nav-link row above it even at a
+  // larger font size (that margin scales with fontSize too, so bumping
+  // fontSize alone doesn't change how much of the width is actually text).
+  // Shrinking just this margin lets the word read as filling the row above
+  // it, without touching the actual cursor-repel strength/radius.
+  const edgeMarginScale = isMobile ? 1 : 0.6;
 
   return (
     <footer className="bg-[#00101f] text-white">
@@ -163,6 +170,7 @@ const SiteFooter = () => {
               dotSize={dotSize}
               mouseRadius={mouseRadius}
               force={force}
+              edgeMarginScale={edgeMarginScale}
               color="#ffffff"
               accentColor="#ff8c42"
               accentRanges={[[brandText.length - 1, brandText.length]]}

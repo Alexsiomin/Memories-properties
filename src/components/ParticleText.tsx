@@ -20,6 +20,14 @@ interface Props {
   /** play a one-time intro: dots start scattered (bubble) then coalesce into the text */
   intro?: boolean;
   style?: React.CSSProperties;
+  /**
+   * Scales just the cursor-driven portion of the edge margin (see `margin`
+   * below), independent of `fontSize`/`force`/`mouseRadius` themselves — a
+   * way to let the rendered text fill more of its container's width without
+   * changing the cursor-repel interaction's actual strength/radius. 1 keeps
+   * today's margin (the default, used everywhere this was already in use).
+   */
+  edgeMarginScale?: number;
 }
 
 interface Particle {
@@ -50,6 +58,7 @@ const ParticleText = ({
   accentRanges = [],
   intro = false,
   style,
+  edgeMarginScale = 1,
 }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particle[]>([]);
@@ -85,7 +94,7 @@ const ParticleText = ({
     // cursor-driven terms scale with the same ratio so the padding stays
     // proportional to the rendered text instead of dwarfing small versions.
     const margin = Math.ceil(
-      (force * 0.5 + mouseRadius * 0.35) * sizeRatio + dotSize + fontSize * 0.08,
+      (force * 0.5 + mouseRadius * 0.35) * edgeMarginScale * sizeRatio + dotSize + fontSize * 0.08,
     );
 
     // Per-letter widths so we can color-match accent ranges
@@ -334,7 +343,7 @@ const ParticleText = ({
       canvas.removeEventListener('touchcancel', onLeave);
       stopLoop();
     };
-  }, [text, fontSize, density, dotSize, mouseRadius, force, color, accentColor, accentRanges, intro, style]);
+  }, [text, fontSize, density, dotSize, mouseRadius, force, color, accentColor, accentRanges, intro, style, edgeMarginScale]);
 
   return <canvas ref={canvasRef} className={className} style={{ touchAction: 'none', ...style }} />;
 };
