@@ -274,6 +274,15 @@ const DevelopmentDetail = () => {
     [units],
   );
 
+  // A project that has since sold out entirely moves to the Sold Projects
+  // page rather than staying reachable at its old "for sale" URL — the data
+  // itself is kept (nothing is deleted), only where this link sends visitors.
+  useEffect(() => {
+    if (!loading && dev && allSold) {
+      navigate('/sold-projects', { replace: true });
+    }
+  }, [loading, dev, allSold, navigate]);
+
   const gallery = useMemo(() => {
     if (!dev) return [residential];
     const images: string[] = [];
