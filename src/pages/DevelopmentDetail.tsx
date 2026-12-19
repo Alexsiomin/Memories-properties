@@ -492,7 +492,7 @@ const DevelopmentDetail = () => {
             </Breadcrumb>
           </div>
           {/* Gallery block — first on mobile, second row on desktop */}
-          <div className="order-1 lg:col-start-1 lg:row-start-2">
+          <div className="order-1 lg:col-start-1 lg:row-start-2 min-w-0">
             <div
               className="relative overflow-hidden bg-muted group -mx-4 md:mx-0 h-[75vh] md:h-auto"
               onTouchStart={onGalleryTouchStart}
@@ -596,7 +596,7 @@ const DevelopmentDetail = () => {
           </div>
 
           {/* Rest of details — below breadcrumb on mobile, third row on desktop */}
-          <div className="order-3 lg:col-start-1 lg:row-start-3">
+          <div className="order-3 lg:col-start-1 lg:row-start-3 min-w-0">
             <div className="pt-8 pb-6 border-b border-foreground/15 hidden md:block">
               <Link to="/developments" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm mb-4">
                 <ArrowLeft size={16} /> All new homes
