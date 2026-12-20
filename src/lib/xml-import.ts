@@ -634,7 +634,11 @@ const qualityHomeAdapter: Adapter = {
         const roleAttr = (asset.getAttribute('category') || asset.getAttribute('kind') || asset.getAttribute('name') || '').toLowerCase();
         const isPdf = /\.pdf(\?|$)/i.test(url) || typeAttr === 'pdf' || typeAttr === 'document';
         if (isPdf) {
-          if (roleAttr.includes('floorplan') || url.toLowerCase().includes('floorplan')) {
+          // Confirmed on Quality Home's feed: the PDF's own `type` carries
+          // the role directly (e.g. type="floorplan-unbranded"), with no
+          // separate category/kind attribute — fall back to the URL text
+          // for any feed variant that does it differently.
+          if (typeAttr.includes('floorplan') || roleAttr.includes('floorplan') || url.toLowerCase().includes('floorplan')) {
             floorPlans.push({ url });
           }
           return; // brochures aren't stored (no dedicated field for them)
@@ -677,8 +681,12 @@ const qualityHomeAdapter: Adapter = {
         price_value: priceNum,
         yield: null,
         size: totalAreaSource ? `${totalAreaSource} m²` : internal ? `${internal} m²` : null,
-        beds: bedsRaw ? Number(bedsRaw) : null,
-        baths: bathsRaw ? Number(bathsRaw) : null,
+        // beds/baths are integer columns in the DB, but this feed can give a
+        // half-bath as e.g. "4.5" (a villa with 4 full + 1 half bath) — round
+        // rather than pass a fractional value through, which Postgres would
+        // reject and abort the whole insert batch.
+        beds: bedsRaw ? Math.round(Number(bedsRaw)) : null,
+        baths: bathsRaw ? Math.round(Number(bathsRaw)) : null,
         tags,
         sort_order: 0,
         image_key: id || '',
