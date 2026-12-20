@@ -458,7 +458,7 @@ export const MobileBottomNav = () => {
   const isHome = pathname === '/';
   // Always visible on load on every page EXCEPT the homepage, where it
   // starts hidden (so it doesn't sit over the full-bleed hero) and only
-  // appears once the visitor scrolls down. It hides again while actively
+  // appears once the visitor scrolls down. It hides again once it's actively
   // scrolling down, reappears on scroll-up, and hides once more if they
   // scroll all the way back up to the very top.
   const [visible, setVisible] = useState(true);
@@ -470,20 +470,27 @@ export const MobileBottomNav = () => {
     }
     let lastY = window.scrollY;
     setVisible(lastY > 0);
+    // A real scroll away from the top (a phone flick included) fires many
+    // scroll events in quick succession, not one atomic jump — so the first
+    // event just reveals the bar, but without this flag the very next event
+    // in that same gesture would already be past the 80px threshold below
+    // and immediately hide it again, making the reveal invisible in
+    // practice. Scrolling down stays "reveal, don't hide" until the visitor
+    // actually scrolls up once (a real pause/reversal), at which point the
+    // normal hide-on-scroll-down/show-on-scroll-up behavior resumes.
+    let downHideArmed = false;
     const onScroll = () => {
       const y = window.scrollY;
       if (y <= 0) {
         setVisible(false);
+        downHideArmed = false;
       } else if (lastY <= 0) {
-        // Just scrolled away from the very top — always reveal here, even if
-        // a single scroll event jumps far past the threshold below (a fast
-        // flick can cover hundreds of pixels in one event), so the bar never
-        // needs a separate scroll-up gesture just to appear for the first time.
         setVisible(true);
-      } else if (y > lastY && y > 80) {
-        setVisible(false);
       } else if (y < lastY) {
         setVisible(true);
+        downHideArmed = true;
+      } else if (downHideArmed && y > lastY && y > 80) {
+        setVisible(false);
       }
       lastY = y;
     };
