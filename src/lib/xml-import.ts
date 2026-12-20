@@ -32,9 +32,10 @@ export interface ParsedProperty {
   covered_verandas?: string | null;
   vat_included?: boolean;
   project_name?: string | null;
+  floor_plans?: { url: string }[];
 }
 
-export type FeedFormat = 'auto' | 'flat' | 'xml2u' | 'aristo' | 'islandblue' | 'islandblue-projects';
+export type FeedFormat = 'auto' | 'flat' | 'xml2u' | 'aristo' | 'islandblue' | 'islandblue-projects' | 'qualityhome';
 
 export const FEED_FORMAT_OPTIONS: { value: FeedFormat; label: string; desc: string }[] = [
   { value: 'auto', label: 'Auto-detect', desc: 'Try every known adapter and use the first match.' },
@@ -43,6 +44,7 @@ export const FEED_FORMAT_OPTIONS: { value: FeedFormat; label: string; desc: stri
   { value: 'aristo', label: 'Aristo Developers', desc: 'Aristo feed: <Title>, <Type>, <Area>, <Price> string, <gallery><image>.' },
   { value: 'islandblue', label: 'Island Blue (units)', desc: 'Island Blue units feed: <Property> with <Price><Value>, <Features>, <Attributes>. Use the /units link.' },
   { value: 'islandblue-projects', label: 'Island Blue (projects)', desc: 'Island Blue project-info feed: <Projects><Project> with Name/Status/Photos/Description. Does NOT insert new listings — enriches existing units grouped by project name with better photos + description, and marks a project sold once Island Blue\u2019s own feed confirms it (never un-sells). Use the /projects link.' },
+  { value: 'qualityhome', label: 'Quality Home (QHD feed)', desc: 'Quality Home\u2019s qhd-property-feed schema: <property id> with <project>, <unit>, <areas unit="m2">, <price currency vat>, <parking>, <media><asset>. Skips anything under <inactive_properties>.' },
 ];
 
 // ---------- helpers ----------
@@ -55,9 +57,21 @@ const parseDoc = (xmlText: string): Document => {
 };
 
 const propertyNodes = (doc: Document): Element[] =>
-  Array.from(doc.getElementsByTagName('*')).filter(
-    (n) => n.tagName.toLowerCase() === 'property',
-  );
+  Array.from(doc.getElementsByTagName('*')).filter((n) => {
+    if (n.tagName.toLowerCase() !== 'property') return false;
+    // Some feeds (e.g. Quality Home's) list sold/withdrawn units under a
+    // separate <inactive_properties> container, alongside the live
+    // <properties> list, using the same <property> tag for both. Walk up
+    // and skip anything nested under that container so it's never imported
+    // as a live listing. Harmless for every other feed, which has no such
+    // container.
+    let p: Element | null = n.parentElement;
+    while (p) {
+      if (p.tagName.toLowerCase() === 'inactive_properties') return false;
+      p = p.parentElement;
+    }
+    return true;
+  });
 
 const txt = (el: Element | null | undefined, tag: string) => {
   if (!el) return '';
@@ -512,8 +526,185 @@ const islandBlueAdapter: Adapter = {
   },
 };
 
-// Order matters for auto-detect: most specific first.
-const ADAPTERS: Adapter[] = [islandBlueAdapter, aristoAdapter, xml2uAdapter, flatAdapter];
+// Quality Home's "qhd-property-feed" schema: <property id="slug-unit"> with
+// simple lowercase children (<project>, <unit>, <type>, <status>, <title>,
+// <description>), a <location> block (country/region/locality/latitude/
+// longitude), <price currency="EUR" vat="excluded">330000</price>,
+// <bedrooms>/<bathrooms>, <areas unit="m2"> (internal/covered_veranda/
+// storage/total_covered_source/total_area_source/roof_garden), <parking>,
+// <pool>, <view>, <construction_status>, <delivery_as_stated>, and
+// <media><asset> image/PDF entries. A root-level <projects><project slug>
+// block gives each project's display name, used here to fill project_name.
+const childOrAttr = (el: Element | null, tag: string): string => {
+  if (!el) return '';
+  const child = findChild(el, tag);
+  const childText = child?.textContent?.trim();
+  if (childText) return childText;
+  return el.getAttribute(tag)?.trim() || '';
+};
+
+const assetUrl = (el: Element): string => {
+  let url =
+    el.getAttribute('url') ||
+    el.getAttribute('href') ||
+    el.getAttribute('src') ||
+    el.textContent?.trim() ||
+    '';
+  if (url.startsWith('//')) url = 'https:' + url;
+  return url;
+};
+
+const qualityHomeAdapter: Adapter = {
+  format: 'qualityhome',
+  detect: (doc) => {
+    const nodes = propertyNodes(doc);
+    if (!nodes.length) return false;
+    const el = nodes[0];
+    const priceEl = findChild(el, 'price');
+    return !!findChild(el, 'unit') && !!findChild(el, 'areas') && !!findChild(el, 'media') && !!priceEl?.getAttribute('currency');
+  },
+  parse: (doc) => {
+    // slug -> display name, from the root <projects><project slug="…"><name>.
+    const projectNames = new Map<string, string>();
+    const projectsContainer = Array.from(doc.getElementsByTagName('*')).find(
+      (n) => n.tagName.toLowerCase() === 'projects',
+    );
+    if (projectsContainer) {
+      Array.from(projectsContainer.children)
+        .filter((n) => n.tagName.toLowerCase() === 'project')
+        .forEach((p) => {
+          const slug = p.getAttribute('slug') || '';
+          const name = txt(p, 'name');
+          if (slug) projectNames.set(slug, name || slug);
+        });
+    }
+
+    const nodes = propertyNodes(doc);
+    return nodes.map((el): ParsedProperty => {
+      const id = el.getAttribute('id') || '';
+      const projectSlug = txt(el, 'project');
+      const type = txt(el, 'type');
+      const statusRaw = txt(el, 'status').toLowerCase();
+      const title = txt(el, 'title');
+      let description = txt(el, 'description').replace(/<[^>]+>/g, '').trim() || null;
+
+      const locEl = findChild(el, 'location');
+      const country = txt(locEl, 'country');
+      const region = txt(locEl, 'region');
+      const locality = txt(locEl, 'locality');
+      const latitude = txt(locEl, 'latitude');
+      const longitude = txt(locEl, 'longitude');
+
+      const priceEl = findChild(el, 'price');
+      const priceNum = Number(priceEl?.textContent?.trim() || '0') || 0;
+      const currency = priceEl?.getAttribute('currency') || 'EUR';
+      const vat = (priceEl?.getAttribute('vat') || '').toLowerCase();
+      const priceDisplay = priceNum
+        ? `${currency === 'EUR' ? '€' : currency + ' '}${priceNum.toLocaleString()}${vat === 'excluded' ? ' + VAT' : ''}`
+        : 'Price on request';
+
+      const bedsRaw = txt(el, 'bedrooms');
+      const bathsRaw = txt(el, 'bathrooms');
+
+      const areasEl = findChild(el, 'areas');
+      const internal = txt(areasEl, 'internal');
+      const veranda = txt(areasEl, 'covered_veranda');
+      const storage = txt(areasEl, 'storage');
+      const totalAreaSource = txt(areasEl, 'total_area_source');
+      const roofGarden = txt(areasEl, 'roof_garden');
+
+      const parkingEl = findChild(el, 'parking');
+      const parkingSpaces = childOrAttr(parkingEl, 'spaces');
+      const parkingCover = childOrAttr(parkingEl, 'cover');
+
+      const pool = txt(el, 'pool');
+      const view = txt(el, 'view');
+      const constructionStatus = txt(el, 'construction_status');
+      // Known vendor typo in the source feed — fix for display only.
+      const deliveryAsStated = txt(el, 'delivery_as_stated').replace(/Novemebr/gi, 'November');
+
+      const mediaEl = findChild(el, 'media');
+      const assets = mediaEl ? Array.from(mediaEl.children) : [];
+      const imageUrls: string[] = [];
+      const floorPlans: { url: string }[] = [];
+      assets.forEach((asset) => {
+        const url = assetUrl(asset);
+        if (!url) return;
+        const typeAttr = (asset.getAttribute('type') || '').toLowerCase();
+        const roleAttr = (asset.getAttribute('category') || asset.getAttribute('kind') || asset.getAttribute('name') || '').toLowerCase();
+        const isPdf = /\.pdf(\?|$)/i.test(url) || typeAttr === 'pdf' || typeAttr === 'document';
+        if (isPdf) {
+          if (roleAttr.includes('floorplan') || url.toLowerCase().includes('floorplan')) {
+            floorPlans.push({ url });
+          }
+          return; // brochures aren't stored (no dedicated field for them)
+        }
+        if (typeAttr === 'image' || !typeAttr) imageUrls.push(url);
+      });
+      // Prefer an exterior shot as the cover image when identifiable.
+      const coverCandidate =
+        imageUrls.find((u) => u.toLowerCase().includes('exterior')) || imageUrls[0] || '';
+
+      const tags: string[] = [];
+      if (pool) tags.push(`${pool.toLowerCase()} pool`);
+      if (view) tags.push(view.toLowerCase());
+      if (constructionStatus) tags.push(constructionStatus.toLowerCase());
+      if (parkingSpaces || parkingCover) {
+        const spacesLabel = parkingSpaces ? `${parkingSpaces} ` : '';
+        tags.push(`parking ${spacesLabel}${parkingCover.toLowerCase()}`.trim());
+      }
+      if (roofGarden) tags.push(`roof garden ${roofGarden} m²`);
+      if (storage) tags.push(`storage ${storage} m²`);
+      if (vat) tags.push(`vat ${vat}`);
+
+      if (deliveryAsStated) {
+        description = description
+          ? `${description} Expected completion: ${deliveryAsStated}.`
+          : `Expected completion: ${deliveryAsStated}.`;
+      }
+
+      const projectName = projectNames.get(projectSlug) || projectSlug || null;
+      const category = type ? type.charAt(0).toUpperCase() + type.slice(1) : 'Property';
+      const status = statusRaw === 'available' ? 'For sale' : statusRaw ? statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1) : 'For sale';
+      const location = [locality, region].filter(Boolean).join(' · ') || region || 'Cyprus';
+
+      return {
+        title: title || cleanTitle(category, locality),
+        location,
+        category,
+        status,
+        price: priceDisplay,
+        price_value: priceNum,
+        yield: null,
+        size: totalAreaSource ? `${totalAreaSource} m²` : internal ? `${internal} m²` : null,
+        beds: bedsRaw ? Number(bedsRaw) : null,
+        baths: bathsRaw ? Number(bathsRaw) : null,
+        tags,
+        sort_order: 0,
+        image_key: id || '',
+        description,
+        images: imageUrls,
+        cover_image: coverCandidate,
+        latitude: latitude ? Number(latitude) : null,
+        longitude: longitude ? Number(longitude) : null,
+        city: locality || null,
+        region: region || null,
+        country: country === 'CY' ? 'Cyprus' : country || 'Cyprus',
+        reference_code: id || null,
+        internal_area: internal ? `${internal} m²` : null,
+        covered_verandas: veranda ? `${veranda} m²` : null,
+        vat_included: vat ? vat === 'included' : undefined,
+        project_name: projectName,
+        floor_plans: floorPlans.length ? floorPlans : undefined,
+      };
+    });
+  },
+};
+
+// Order matters for auto-detect: most specific first. qualityHomeAdapter
+// must come before xml2uAdapter — xml2u's loose detect (any <Price> child)
+// would otherwise false-positive on Quality Home's <price> element.
+const ADAPTERS: Adapter[] = [islandBlueAdapter, aristoAdapter, qualityHomeAdapter, xml2uAdapter, flatAdapter];
 
 // ---------- public API ----------
 
