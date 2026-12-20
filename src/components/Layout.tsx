@@ -56,7 +56,7 @@ const Layout = () => {
 
   return (
     <PropertyHeaderProvider>
-      <div ref={ref} className="min-h-screen flex flex-col bg-background text-foreground">
+      <div ref={ref} className="min-h-screen flex flex-col text-foreground">
         <div className="relative flex flex-col flex-grow bg-background">
           <Masthead />
           {/* Spacer for fixed header on non-hero routes */}
@@ -72,9 +72,11 @@ const Layout = () => {
               <Outlet />
             </Suspense>
           </main>
-          {/* Reveal spacer: lets the page scroll far enough to uncover the fixed footer below */}
-          {showFooter && <div aria-hidden style={{ height: footerHeight }} />}
         </div>
+        {/* Reveal spacer: deliberately outside the opaque wrapper above, so this
+            stretch of the page has no background painted over it and the fixed
+            footer (behind everything) shows through as you scroll into it. */}
+        {showFooter && <div aria-hidden style={{ height: footerHeight }} />}
         {showFooter && (
           <div ref={footerRef} className="fixed inset-x-0 bottom-0 -z-10">
             <SiteFooter />
