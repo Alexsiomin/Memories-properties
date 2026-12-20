@@ -75,10 +75,17 @@ const Layout = () => {
         </div>
         {/* Reveal spacer: deliberately outside the opaque wrapper above, so this
             stretch of the page has no background painted over it and the fixed
-            footer (behind everything) shows through as you scroll into it. */}
-        {showFooter && <div aria-hidden style={{ height: footerHeight }} />}
+            footer (behind everything) shows through as you scroll into it.
+            Desktop (sm+) only: a `position: fixed` element's visible slice of
+            the viewport never changes with scroll, so on phones the footer's
+            own content (accordion + brand + legal) is routinely taller than
+            the screen, which would leave its top rows permanently off-screen
+            with no way to scroll to them. Below `sm` the footer stays in
+            normal flow instead, exactly as before this effect was added, so
+            every row is reachable by ordinary scrolling. */}
+        {showFooter && <div aria-hidden className="hidden sm:block" style={{ height: footerHeight }} />}
         {showFooter && (
-          <div ref={footerRef} className="fixed inset-x-0 bottom-0 -z-10">
+          <div ref={footerRef} className="sm:fixed sm:inset-x-0 sm:bottom-0 sm:-z-10">
             <SiteFooter />
           </div>
         )}
