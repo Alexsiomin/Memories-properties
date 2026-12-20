@@ -83,7 +83,7 @@ const Layout = () => {
             with no way to scroll to them. Below `sm` the footer stays in
             normal flow instead, exactly as before this effect was added, so
             every row is reachable by ordinary scrolling. */}
-        {showFooter && <div aria-hidden className="hidden sm:block" style={{ height: footerHeight }} />}
+        {showFooter && <div aria-hidden className="hidden sm:block pointer-events-none" style={{ height: footerHeight }} />}
         {showFooter && (
           <div ref={footerRef} className="sm:fixed sm:inset-x-0 sm:bottom-0 sm:-z-10">
             <SiteFooter />
