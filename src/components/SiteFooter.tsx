@@ -87,7 +87,7 @@ const SiteFooter = () => {
   const edgeMarginScale = isMobile ? 1 : 0.6;
 
   return (
-    <footer className="bg-[#00101f] text-white">
+    <footer className="bg-[#00101f] text-white pb-[calc(46px+env(safe-area-inset-bottom))] md:pb-0">
       {/* Top nav */}
       <div className="border-b border-white/10">
         <div className="container mx-auto px-6 pt-16 pb-12">
