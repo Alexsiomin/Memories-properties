@@ -456,19 +456,24 @@ export const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const isHome = pathname === '/';
-  // Always visible on load; on the homepage it additionally hides while
-  // actively scrolling down (to stay out of the way of the hero) and
-  // reappears on scroll-up. It must never start hidden.
+  // Always visible on load on every page EXCEPT the homepage, where it
+  // starts hidden (so it doesn't sit over the full-bleed hero) and only
+  // appears once the visitor scrolls down. It hides again while actively
+  // scrolling down, reappears on scroll-up, and hides once more if they
+  // scroll all the way back up to the very top.
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    setVisible(true);
-    if (!isHome) return;
+    if (!isHome) {
+      setVisible(true);
+      return;
+    }
     let lastY = window.scrollY;
+    setVisible(lastY > 0);
     const onScroll = () => {
       const y = window.scrollY;
       if (y <= 0) {
-        setVisible(true);
+        setVisible(false);
       } else if (y > lastY && y > 80) {
         setVisible(false);
       } else if (y < lastY) {
