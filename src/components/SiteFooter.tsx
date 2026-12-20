@@ -90,7 +90,7 @@ const SiteFooter = () => {
     <footer className="bg-[#00101f] text-white pb-[calc(46px+env(safe-area-inset-bottom))] md:pb-0">
       {/* Top nav */}
       <div className="border-b border-white/10">
-        <div className="container mx-auto px-6 pt-16 pb-12">
+        <div className="container mx-auto px-6 pt-16 pb-6 sm:pb-12">
 
           {/* Mobile: Accordion nav rows */}
           <div className="sm:hidden">
@@ -159,7 +159,7 @@ const SiteFooter = () => {
       </div>
 
       {/* Newsletter + Brand */}
-      <div className="container mx-auto px-6 pt-2 pb-16 sm:pt-4 sm:pb-20">
+      <div className="container mx-auto px-6 pt-2 pb-8 sm:pt-4 sm:pb-20">
         {/* Brand */}
         <div className="flex flex-col items-center pt-0">
           <div className="relative w-full h-[200px] sm:h-[300px] overflow-hidden flex items-center justify-center">
@@ -187,7 +187,7 @@ const SiteFooter = () => {
         </div>
 
         {/* Legal */}
-        <div className="mt-16 pt-8 border-t border-white/10">
+        <div className="mt-8 pt-4 sm:mt-16 sm:pt-8 border-t border-white/10">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-white/70">
               <li>
