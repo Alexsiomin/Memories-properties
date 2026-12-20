@@ -57,7 +57,7 @@ const Layout = () => {
   return (
     <PropertyHeaderProvider>
       <div ref={ref} className="min-h-screen flex flex-col text-foreground">
-        <div className="relative flex flex-col flex-grow bg-background">
+        <div className="relative z-10 flex flex-col flex-grow bg-background">
           <Masthead />
           {/* Spacer for fixed header on non-hero routes */}
           {!isHeroRoute && !isDevPage && !isPropertyDetail && <div aria-hidden className="h-16 md:h-20" />}
@@ -75,7 +75,16 @@ const Layout = () => {
         </div>
         {/* Reveal spacer: deliberately outside the opaque wrapper above, so this
             stretch of the page has no background painted over it and the fixed
-            footer (behind everything) shows through as you scroll into it.
+            footer shows through as you scroll into it. The footer itself is NOT
+            given a negative z-index (that broke click/tap hit-testing on its
+            links and buttons: a negative-z descendant loses hit-testing not just
+            to its intended sibling but to any plain, non-positioned ancestor box
+            that happens to cover the same screen region, e.g. this component's
+            own root div or the app's #root mount). Instead the opaque wrapper
+            above gets an explicit z-10 so it still visually covers the footer
+            while both are in normal document flow; the footer, left with a
+            non-negative stacking level, naturally wins hit-testing in the
+            uncovered (spacer) area without any pointer-events workarounds.
             Desktop (sm+) only: a `position: fixed` element's visible slice of
             the viewport never changes with scroll, so on phones the footer's
             own content (accordion + brand + legal) is routinely taller than
@@ -85,7 +94,7 @@ const Layout = () => {
             every row is reachable by ordinary scrolling. */}
         {showFooter && <div aria-hidden className="hidden sm:block pointer-events-none" style={{ height: footerHeight }} />}
         {showFooter && (
-          <div ref={footerRef} className="sm:fixed sm:inset-x-0 sm:bottom-0 sm:-z-10">
+          <div ref={footerRef} className="sm:fixed sm:inset-x-0 sm:bottom-0">
             <SiteFooter />
           </div>
         )}
