@@ -474,6 +474,12 @@ export const MobileBottomNav = () => {
       const y = window.scrollY;
       if (y <= 0) {
         setVisible(false);
+      } else if (lastY <= 0) {
+        // Just scrolled away from the very top — always reveal here, even if
+        // a single scroll event jumps far past the threshold below (a fast
+        // flick can cover hundreds of pixels in one event), so the bar never
+        // needs a separate scroll-up gesture just to appear for the first time.
+        setVisible(true);
       } else if (y > lastY && y > 80) {
         setVisible(false);
       } else if (y < lastY) {
