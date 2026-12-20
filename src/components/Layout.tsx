@@ -1,4 +1,4 @@
-import { useEffect, Suspense, useRef } from 'react';
+import { useEffect, useLayoutEffect, Suspense, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Masthead, { MobileBottomNav } from '@/components/Masthead';
 import AuthModal from '@/components/AuthModal';
@@ -20,6 +20,25 @@ const Layout = () => {
   usePageView();
   useEffect(() => { trackReferralOnce(); }, []);
 
+  // Footer reveal effect (as on marshallwhite.com.au): the footer is pinned
+  // to the bottom of the viewport behind the page, and only becomes visible
+  // once the page content above it has scrolled past — like a curtain lifting
+  // to reveal it. The spacer below mirrors the footer's real height so the
+  // page has room to scroll that far; it's re-measured whenever the footer's
+  // own height changes (viewport resize, mobile accordion open/close, etc).
+  const footerRef = useRef<HTMLDivElement>(null);
+  const [footerHeight, setFooterHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    const measure = () => setFooterHeight(el.getBoundingClientRect().height);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pathname]);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [pathname]);
@@ -33,25 +52,34 @@ const Layout = () => {
   const isDevDetail = /^\/(developments|sold-projects)\/.+/.test(pathname);
   const isDevListing = isDevPage && !isDevDetail;
   const isPropertyDetail = /^\/properties\/[^/]+$/.test(pathname);
+  const showFooter = !pathname.startsWith('/admin') && pathname !== '/account';
 
   return (
     <PropertyHeaderProvider>
       <div ref={ref} className="min-h-screen flex flex-col bg-background text-foreground">
-        <Masthead />
-        {/* Spacer for fixed header on non-hero routes */}
-        {!isHeroRoute && !isDevPage && !isPropertyDetail && <div aria-hidden className="h-16 md:h-20" />}
-        {/* Dev listing pages have no hero at any size */}
-        {isDevListing && <div aria-hidden className="h-16 md:h-20" />}
-        {/* Dev detail pages bleed the hero behind the header on mobile only */}
-        {isDevDetail && <div aria-hidden className="hidden md:block h-20" />}
-        {/* Property detail pages bleed the hero behind the header on mobile only */}
-        {isPropertyDetail && <div aria-hidden className="hidden md:block h-20" />}
-        <main key={pathname} className="animate-page-in flex-grow">
-          <Suspense fallback={null}>
-            <Outlet />
-          </Suspense>
-        </main>
-        {!pathname.startsWith('/admin') && pathname !== '/account' && <SiteFooter />}
+        <div className="relative flex flex-col flex-grow bg-background">
+          <Masthead />
+          {/* Spacer for fixed header on non-hero routes */}
+          {!isHeroRoute && !isDevPage && !isPropertyDetail && <div aria-hidden className="h-16 md:h-20" />}
+          {/* Dev listing pages have no hero at any size */}
+          {isDevListing && <div aria-hidden className="h-16 md:h-20" />}
+          {/* Dev detail pages bleed the hero behind the header on mobile only */}
+          {isDevDetail && <div aria-hidden className="hidden md:block h-20" />}
+          {/* Property detail pages bleed the hero behind the header on mobile only */}
+          {isPropertyDetail && <div aria-hidden className="hidden md:block h-20" />}
+          <main key={pathname} className="animate-page-in flex-grow">
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
+          </main>
+          {/* Reveal spacer: lets the page scroll far enough to uncover the fixed footer below */}
+          {showFooter && <div aria-hidden style={{ height: footerHeight }} />}
+        </div>
+        {showFooter && (
+          <div ref={footerRef} className="fixed inset-x-0 bottom-0 -z-10">
+            <SiteFooter />
+          </div>
+        )}
         {!/^\/properties\/[^/]+$/.test(pathname) && <MobileBottomNav />}
         <AuthModal />
         {/* {!pathname.startsWith('/admin') && <GoogleOneTapPrompt />} */}
